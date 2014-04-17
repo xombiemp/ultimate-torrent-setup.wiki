@@ -21,7 +21,7 @@ Install Prereqs
 ```
 sudo apt-get update
 
-sudo apt-get install -y git-core subversion build-essential automake libtool libcppunit-dev libcurl4-openssl-dev libsigc++-2.0-dev libncurses5-dev zip rar unrar apache2 apache2-utils php5 php5-json php5-curl php5-geoip python-cheetah ffmpeg mediainfo
+sudo apt-get install -y git-core subversion build-essential automake libtool libcppunit-dev libcurl4-openssl-dev libsigc++-2.0-dev libncurses5-dev zip rar unrar apache2 apache2-utils php5 php5-curl php5-geoip python-cheetah mediainfo libav-tools
 
 ```
 
@@ -194,6 +194,11 @@ Edit */var/www/rutorrent/plugins/fileshare/conf.php*
 Set the $downloadpath variable to match the domain you will use to access your site:
 
 >$downloadpath = 'http://yourdomain.com/public/share.php';
+
+Edit */var/www/rutorrent/plugins/screenshots/conf.php*
+Set the following variable value:
+
+>$pathToExternals['ffmpeg'] = '/usr/bin/avconv';
 
 #### Configure Apache
 
