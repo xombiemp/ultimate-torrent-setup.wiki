@@ -104,7 +104,7 @@ cd /data
 
 Then execute this command which will create the folder structure I illustrated earlier:
 ```
-sudo mkdir -p torrent/{complete/{movie/couchpotato,music,tv/sickbeard,game,software,other},download/{movie/couchpotato,music,tv/sickbeard,game,software,other},watch/{movie/couchpotato,music,tv/sickbeard,game,software,other}} Media/{Movies,'TV Shows'}
+sudo mkdir -p torrent/{complete/{movie/couchpotato,music,tv/sickbeard,game,book,software,other},download/{movie/couchpotato,music,tv/sickbeard,game,book,software,other},watch/{movie/couchpotato,music,tv/sickbeard,game,book,software,other}} Media/{Movies,'TV Shows'}
 
 ```
 
