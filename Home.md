@@ -130,12 +130,12 @@ Edit *~/.config/rtorrent/rtorrent.rc* and look for where it says
 
 >/CHANGE/THIS/PATH 
 
-for the directory and session paths and edit the paths for your setup. In our example, the directory path is the download directory we created previously, /data/torrent/download. The session path is the session directory we created, /home/USER/.config/rtorrent/session. 
+for the directory path and edit the path for your setup. In our example, the directory path is the download directory we created previously, /data/torrent/download.
 Look for 
 
 >CHANGETOUSER 
 
-in the path for the rtorrentToSickBeard.py script and change it to your username.  
+in the session path and the path for the rtorrentToSickBeard.py script and change it to your username.  
 Also look for 
 
 >APACHE_WEBAUTH_USER 
