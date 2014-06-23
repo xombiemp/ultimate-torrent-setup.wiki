@@ -55,11 +55,11 @@ sudo make install
 ```
 cd /usr/local/src
 
-sudo wget http://libtorrent.rakshasa.no/downloads/libtorrent-0.13.2.tar.gz
+sudo wget http://libtorrent.rakshasa.no/downloads/libtorrent-0.13.4.tar.gz
 
-sudo tar xzfv libtorrent-0.13.2.tar.gz
+sudo tar xzfv libtorrent-0.13.4.tar.gz
 
-cd libtorrent-0.13.2
+cd libtorrent-0.13.4
 
 sudo ./configure
 
@@ -73,11 +73,11 @@ sudo make install
 ```
 cd /usr/local/src
 
-sudo wget http://libtorrent.rakshasa.no/downloads/rtorrent-0.9.2.tar.gz
+sudo wget http://libtorrent.rakshasa.no/downloads/rtorrent-0.9.4.tar.gz
 
-sudo tar xzfv rtorrent-0.9.2.tar.gz
+sudo tar xzfv rtorrent-0.9.4.tar.gz
 
-cd rtorrent-0.9.2
+cd rtorrent-0.9.4
 
 sudo ./configure --with-xmlrpc-c
 
