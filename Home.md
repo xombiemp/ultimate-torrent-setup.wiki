@@ -619,7 +619,7 @@ Add the following to */etc/apache2/sites-available/apache-portal.conf* and chang
         ProxyPass http://localhost:8888
         ProxyPassReverse http://localhost:8888
         RewriteCond %{REQUEST_URI} ^/btsync(/|/gui)?$
-        RewriteRule ^ /btsync/gui/en/index.html [L,R=301]
+        RewriteRule ^ /btsync/gui/ [L,R=301]
         RequestHeader set X-Forwarded-Proto "https"
         RequestHeader set X-Forwarded-Port "443"
     </Location>
