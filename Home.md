@@ -602,7 +602,7 @@ Comment out the login and password sections under webui and remove the comma aft
   }
 ```
 
-Add the following to */etc/apache2/sites-available/apache-portal.conf* under the <VirtualHost *:443> section and change the SessionCryptoPassphrase to what the others are.
+Add the following to */etc/apache2/sites-available/apache-portal.conf* under the &lt;VirtualHost *:443&gt; section and change the SessionCryptoPassphrase to what the others are.
 ```
     <Location /btsync>
         Require valid-user
@@ -622,7 +622,7 @@ Add the following to */etc/apache2/sites-available/apache-portal.conf* under the
         RequestHeader set X-Forwarded-Port "443"
     </Location>
 ```
-and add this under the <VirtualHost *:443> <Directory /var/www> section
+and add this under the &lt;VirtualHost *:443&gt; &lt;Directory /var/www&gt; section
 ```
         Redirect permanent /gui /btsync/gui
 ```
