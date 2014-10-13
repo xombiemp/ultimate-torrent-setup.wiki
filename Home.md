@@ -602,7 +602,7 @@ Comment out the login and password sections under webui and remove the comma aft
   }
 ```
 
-Add the following to */etc/apache2/sites-available/apache-portal.conf* and change the SessionCryptoPassphrase to what the others are.
+Add the following to */etc/apache2/sites-available/apache-portal.conf* under the <VirtualHost *:443> section and change the SessionCryptoPassphrase to what the others are.
 ```
     <Location /btsync>
         Require valid-user
@@ -618,11 +618,13 @@ Add the following to */etc/apache2/sites-available/apache-portal.conf* and chang
         ErrorDocument 401 /login.html
         ProxyPass http://localhost:8888
         ProxyPassReverse http://localhost:8888
-        RewriteCond %{REQUEST_URI} ^/btsync(/|/gui)?$
-        RewriteRule ^ /btsync/gui/ [L,R=301]
         RequestHeader set X-Forwarded-Proto "https"
         RequestHeader set X-Forwarded-Port "443"
     </Location>
+```
+and add this under the <VirtualHost *:443> <Directory /var/www> section
+```
+        Redirect permanent /gui /btsync/gui
 ```
 
 ```
