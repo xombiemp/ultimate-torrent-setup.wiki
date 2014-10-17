@@ -234,8 +234,6 @@ sudo ln -s /var/www/rutorrent/plugins/fileshare/share.php /var/www/public/
 
 sudo chown -R www-data:www-data /var/www/*
 
-sudo rm /var/www/index.html
-
 ```
 
 ###### Create password for Apache authentication
@@ -513,15 +511,7 @@ Now you will receive a notification when ever a show or movie starts and finishe
 Now that everything is setup, you'll probably find yourself wanting to access these interfaces from your mobile device. I have an iPhone, so all the screenshots will be from that, but since these are all webapps, this should work from any device.
 #### ruTorrent
 A mobile plugin was created by <a href="https://github.com/zebraxxl" target="_blank">zebraxxl</a>, but it appears he has abandoned it. I have created a fork of <a href="https://github.com/xombiemp/rutorrentMobile" target="_blank">rutorrentMobile</a> and made a number of enhancements.
-```
-cd /var/www/rutorrent/plugins/
-
-sudo git clone https://github.com/xombiemp/rutorrentMobile.git mobile
-
-sudo chown -R www-data:www-data /var/www/*
-
-```
-Now from your mobile browser, browse to https://yourdomain.com/rutorrent and you should see the mobile interface for rutorrent. Add to your mobile home screen to create a web app.  
+The update-rutorrent script is set to automatically install this plugin so it should already be installed. Now from your mobile browser, browse to https://yourdomain.com/rutorrent and you should see the mobile interface for rutorrent. Add to your mobile home screen to create a web app.  
 [[images/rutorrent/rutorrentMobile.png]]
 #### Sickbeard
 When you access Sickbeard from an iOS web app, on the home screen, every link you click will send you out of the web app an open in Safari. To fix that place this code, from <a href="https://gist.github.com/kylebarrow/1042026" target="_blank">kylebarrow Gist</a>, in the ```<head>``` section of *~/.sickbeard/data/interfaces/default/inc_top.tmpl*
