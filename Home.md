@@ -39,7 +39,7 @@ git clone https://github.com/xombiemp/ultimate-torrent-setup.git configs
 ```
 cd /usr/local/src
 
-sudo svn checkout http://xmlrpc-c.svn.sourceforge.net/svnroot/xmlrpc-c/advanced xmlrpc-c
+sudo svn checkout http://svn.code.sf.net/p/xmlrpc-c/code/advanced xmlrpc-c
 
 cd xmlrpc-c
 
