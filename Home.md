@@ -297,8 +297,8 @@ Edit */etc/php5/cli/php.ini* and do the same thing as above.
 
 #### Install Sickbeard, Bootscripts and Configure
 I've always used the main Sickbeard repository and never had any problems. Other people have found success with one of the many Sickbeard forks on github. Any of the forks should would just fine with this guide and all you should need to change is the repository url in the git clone command. Here are a couple that people have recommended:  
-<a href="https://github.com/junalmeida/Sick-Beard.git" target="_blank">https://github.com/junalmeida/Sick-Beard.git</a>  
-<a href="https://github.com/SiCKRAGETV/SickRage.git" target="_blank">https://github.com/SiCKRAGETV/SickRage.git</a>
+<a href="https://github.com/junalmeida/Sick-Beard.git" target="_blank">github.com/junalmeida/Sick-Beard.git</a>  
+<a href="https://github.com/SiCKRAGETV/SickRage.git" target="_blank">github.com/SiCKRAGETV/SickRage.git</a>
 ```
 cd ~
 
