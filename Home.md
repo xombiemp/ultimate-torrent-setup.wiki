@@ -55,11 +55,11 @@ sudo make install
 ```
 cd /usr/local/src
 
-sudo wget http://libtorrent.rakshasa.no/downloads/libtorrent-0.13.3.tar.gz
+sudo git clone https://github.com/rakshasa/libtorrent.git
 
-sudo tar xzfv libtorrent-0.13.3.tar.gz
+cd libtorrent
 
-cd libtorrent-0.13.3
+sudo ./autogen.sh
 
 sudo ./configure
 
@@ -73,11 +73,11 @@ sudo make install
 ```
 cd /usr/local/src
 
-sudo wget http://libtorrent.rakshasa.no/downloads/rtorrent-0.9.3.tar.gz
+sudo git clone https://github.com/rakshasa/rtorrent.git
 
-sudo tar xzfv rtorrent-0.9.3.tar.gz
+cd rtorrent
 
-cd rtorrent-0.9.3
+sudo ./autogen.sh
 
 sudo ./configure --with-xmlrpc-c
 
@@ -85,12 +85,14 @@ sudo make
 
 sudo make install
 
+sudo ldconfig
+
 ```
 
 #### Make Directories
-Create the session directory for rtorrent
+Create the config directory for rtorrent
 ```
-mkdir -p ~/.config/rtorrent/session
+mkdir -p ~/.config/rtorrent
 
 ```
 
@@ -133,9 +135,9 @@ Edit *~/.config/rtorrent/rtorrent.rc* and look for where it says
 for the directory path and edit the path for your setup. In our example, the directory path is the download directory we created previously, /data/torrent/download.
 Look for 
 
->CHANGETOUSER 
+>YOURUSER 
 
-in the session path and the path for the rtorrentToSickBeard.py script and change it to your username.  
+in the session path and the path for the rtorrentToSickBeard.py script and change them to your username.  
 Also look for 
 
 >APACHE_WEBAUTH_USER 
@@ -143,17 +145,13 @@ Also look for
 at the bottom and change it to the user that you want to use for Apache web authentication (we haven't created the login yet but we will later). Change any other random options that you want.
 
 ```
-sudo mv ~/configs/rtorrent /etc/init.d/
-
-sudo chmod +x /etc/init.d/rtorrent
-
-sudo update-rc.d rtorrent defaults
+sudo mv ~/configs/rtorrent.conf /etc/init/
 
 ```
 
-Edit */etc/init.d/rtorrent* and change the following to your user:
+Edit */etc/init/rtorrent.conf* and change the three occurrences of the following to your user:
 
->USERNAME="YOURUSER"
+>YOURUSER
 
 ### ruTorrent
 
@@ -360,8 +358,6 @@ Edit */etc/default/couchpotato* and change the following to your user name:
 ### Finish up
 
 ```
-sudo ldconfig
-
 sudo service apache2 restart
 
 sudo service rtorrent start
@@ -566,33 +562,19 @@ mkdir ~/.config/btsync
 
 btsync --dump-sample-config > ~/.config/btsync/config.json
 
-sudo wget https://raw.github.com/xombiemp/ultimate-torrent-setup/master/btsync -P /etc/init.d/
-
-sudo chmod +x /etc/init.d/btsync
-
-sudo update-rc.d btsync defaults
+sudo wget https://raw.github.com/xombiemp/ultimate-torrent-setup/master/btsync.conf -P /etc/init/
 
 ```
-Edit */etc/init.d/btsync* and change the following to your user name:
+Edit */etc/init/btsync.conf* and change the three occurrences of the following to your user name:
 
->BTSYNC_USERS="YOURUSER"
+>YOURUSER
 
 Edit *~/.config/btsync/config.json*
 Change the following to what you want:
 >"device_name": "My Sync Device"
 
-Change the following to /home/YOURUSER/.config/btsync/
+Uncomment and change the following to /home/YOURUSER/.config/btsync/
 >"storage_path" : "/home/user/.sync"
-
-Comment out the login and password sections under webui and remove the comma after the listen line so it looks like:
-```
-  "webui" :  
-  {  
-    "listen" : "0.0.0.0:8888"  
-    // "login" : "admin",  
-    // "password" : "password"  
-  }
-```
 
 Add the following to */etc/apache2/sites-available/apache-portal.conf* under the &lt;VirtualHost *:443&gt; section and change the SessionCryptoPassphrase to what the others are.
 ```
