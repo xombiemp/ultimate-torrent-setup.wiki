@@ -3,7 +3,7 @@
 ## Introduction
 
 ### Assumptions
-This guide will help you setup the ultimate automatic torrent downloading solution. You will setup and configure, on Ubuntu server 14.04, rtorrent+rutorrent, Sonarr, CouchPotato and Apache as a reverse proxy for all these. This guide assumes that you would like to be able to access all these interfaces from anywhere on the Internet (using a login form secured with an SSL certificate) and that you have a domain name you will use. This guide includes making a self-signed certificate if you don't have or don't want to purchase an SSL cert. Just keep in mind that you will get a certificate warning until you add a permanent exception in your browser. I would suggest using a certificate that is signed by a legitimate Certificate Authority. I personally use one that I got absolutely free from <a href="http://www.startssl.com" target="_blank">StartSSL</a>.
+This guide will help you setup the ultimate automatic torrent downloading solution. You will setup and configure, on Ubuntu server 14.04, rTorrent+ruTorrent, Sonarr, CouchPotato and Apache as a reverse proxy for all these. This guide assumes that you would like to be able to access all these interfaces from anywhere on the Internet (using a login form secured with an SSL certificate) and that you have a domain name you will use. This guide includes making a self-signed certificate if you don't have or don't want to purchase an SSL cert. Just keep in mind that you will get a certificate warning until you add a permanent exception in your browser. I would suggest using a certificate that is signed by a legitimate Certificate Authority. I personally use one that I got absolutely free from <a href="http://www.startssl.com" target="_blank">StartSSL</a>.
 
 ### How it Works
 We will be using the ruTorrent plugins autotools, ratio & extratio to accomplish what we want. The way these plugins work is best described by an example:  
@@ -11,9 +11,9 @@ Say you have a directory /torrent for your torrent downloads. What you would do 
 [[images/directories.png]]  
 So if you drop a torrent into /torrent/watch/tv/sonarr, the torrent download is started in /torrent/download/tv/sonarr. Also a label is automatically applied to the torrent based on the directory: in this example our torrent would receive the label tv/sonarr. Once the torrent is finished downloading, a hard link will be created in /torrent/complete/tv/sonarr. A hard link means that a duplicate file is made, but it shares the same data as the original. This is better than copying because it is instant and you don't have to duplicate the data on your hard drive. So now if we just have Sonarr watch the /torrent/complete/tv/sonarr directory it can process the hard linked files and move them to a final TV directory, AND we can continue to seed with the original file in /torrent/download/tv/sonarr with no problems. Even when we delete the file in the download directory, it won't affect the other hard link in the place where Sonarr placed it.  
 We'll also create some Ratio Rules that will seed a torrent of a specific label to a specified ratio and then automatically delete the torrent. So you won't have to monitor your torrents and manually clean them up when they've seeded enough, they will automatically seed to the perfect amount and then delete themselves.  
-The end result will be: you add a show to Sonarr, Sonarr will automatically search for new episodes and download the torrent file as soon as it's available. The torrent will be added and started in rtorrent. As soon as the download is complete, Sonarr will process the hard link of the data by renaming it nicely and placing it in a nice, organized TV Shows folder. Meanwhile rtorrent will still be seeding the original file until it reaches the defined ratio, and then will auto delete the torrent and the original file from the download dir.  100% automated TV downloading! Couchpotato does the same thing for movies.
+The end result will be: you add a show to Sonarr, Sonarr will automatically search for new episodes and download the torrent file as soon as it's available. The torrent will be added and started in rTorrent. As soon as the download is complete, Sonarr will process the hard link of the data by renaming it nicely and placing it in a nice, organized TV Shows folder. Meanwhile rTorrent will still be seeding the original file until it reaches the defined ratio, and then will auto delete the torrent and the original file from the download dir.  100% automated TV downloading! Couchpotato does the same thing for movies.
 
-## Install rtorrent, rutorrent, Sonarr, CouchPotato
+## Install rTorrent, ruTorrent, Sonarr, CouchPotato
 
 Login as your user then execute these commands one line at a time.
 
@@ -75,7 +75,7 @@ sudo make install
 
 ```
 
-#### Install rtorrent
+#### Install rTorrent
 ```
 cd /usr/local/src
 
@@ -96,7 +96,7 @@ sudo ldconfig
 ```
 
 #### Make Directories
-Create the config directory for rtorrent
+Create the config directory for rTorrent
 ```
 mkdir -p ~/.config/rtorrent
 
@@ -126,7 +126,7 @@ or whatever your path is.
 
 #### Make Config Files and Boot Script
 
-Make rtorrent config file:
+Make rTorrent config file:
 ```
 cd ~
 
@@ -162,7 +162,7 @@ Edit */etc/init/rtorrent.conf* and change the three occurrences of the following
 ### ruTorrent
 
 #### Install ruTorrent
-The script update-rutorrent will install rutorrent and any plugins you want automatically. Then whenever you run it again it will update rutorrent and any plugins that have updates.
+The script update-rutorrent will install ruTorrent and any plugins you want automatically. Then whenever you run it again it will update ruTorrent and any plugins that have updates.
 ```
 sudo mv ~/configs/update-rutorrent /usr/local/bin/
 
@@ -172,7 +172,7 @@ sudo chmod +x /usr/local/bin/update-rutorrent
 
 Edit */usr/local/bin/update-rutorrent* and change the webroot_path if it is different for you (probably not).
 Edit the plugins variable to include or exclude any plugins that you want. You can leave it as it is to use the plugins that I use. The ones you have to keep are autotools, ratio, extratio and throttle.
-Once all the edits are made to the script, run it to install rutorrent and your plugins:
+Once all the edits are made to the script, run it to install ruTorrent and your plugins:
 
 ```
 sudo update-rutorrent
@@ -470,7 +470,7 @@ Click Metadata and match my settings
 [[images/couchpotato/Metadata-cp.png]]
 
 ## Conclusion
-Now that everything is configured you can add TV shows to Sonarr and movies to Couchpotato and watch the magic. You can update Sonarr using apt-get. CouchPotato will notify you in it's interface when it has updates available.  You can keep rutorrent up to date by running the update-rutorrent script again. If rtorrent releases an update that you want to install, just follow the install sections of this guide again with the new files for xmlrpc, libtorrent and rtorrent.
+Now that everything is configured you can add TV shows to Sonarr and movies to Couchpotato and watch the magic. You can update Sonarr using apt-get. CouchPotato will notify you in it's interface when it has updates available.  You can keep ruTorrent up to date by running the update-rutorrent script again. If rTorrent releases an update that you want to install, just follow the install sections of this guide again with the new files for xmlrpc, libtorrent and rTorrent.
 
 Enjoy 100% automated TV and movie downloading!
 
@@ -503,7 +503,7 @@ There is nothing special required for CouchPotato. Just from your mobile browser
 [[images/couchpotato/couchpotatoMobile.png]]
 
 ### BitTorrent Sync watch folders
-If you haven't heard about <a href="http://www.bittorrent.com/sync" target="_blank">BitTorrent Sync</a> yet, go read about it. It is awesome! It's like Dropbox, but instead of syncing to the cloud first, the folders sync from Peer to Peer. We can set up BitTorrent Sync on our watch directory so that we are able to drop .torrent files into those directories from any device. On iOS for instance, you can download a .torrent file in Safari and then use the Open with... option to place the file in one of the watch folders, depending on the category. Then BitTorrent Sync will sync that file to all the Peers connected to it, includng our Ubuntu server, which means the .torrent file will be downloaded to the correct watch folder and picked up by rutorrent immediately!
+If you haven't heard about <a href="http://www.bittorrent.com/sync" target="_blank">BitTorrent Sync</a> yet, go read about it. It is awesome! It's like Dropbox, but instead of syncing to the cloud first, the folders sync from Peer to Peer. We can set up BitTorrent Sync on our watch directory so that we are able to drop .torrent files into those directories from any device. On iOS for instance, you can download a .torrent file in Safari and then use the Open with... option to place the file in one of the watch folders, depending on the category. Then BitTorrent Sync will sync that file to all the Peers connected to it, includng our Ubuntu server, which means the .torrent file will be downloaded to the correct watch folder and picked up by ruTorrent immediately!
 ```
 cd ~
 
@@ -577,4 +577,4 @@ Configure it how you want. This is how I have mine configured.
 Now you can click the gear cog -> My Devices to add your desktop and any mobile devices you want.  
 When you download a torrent click the Open in BitTorrent Sync option and then the BitTorrent Sync app will launch.  
 [[images/btsync/OpenIn.png]]  
-Just browse to the correct watch folder, based on the category of torrent, and then it will sync back to your Ubuntu server and be picked up and started immediately by rutorrent and receive the correct label based on the folder you placed it in.
+Just browse to the correct watch folder, based on the category of torrent, and then it will sync back to your Ubuntu server and be picked up and started immediately by ruTorrent and receive the correct label based on the folder you placed it in.
