@@ -497,7 +497,7 @@ The update-rutorrent script is set to automatically install this plugin so it sh
 [[images/rutorrent/rutorrentMobile.png]]
 #### Sonarr
 Sonarr has a responsive design that is very functional on a mobile device. From your mobile browser, browse to https://yourdomain.com/sonarr and you should see the interface for Sonarr. Add to your mobile home screen to create a web app.  
-[[images/sonarr/SonarrMobile.png]]
+[[images/sonarr/SonarrMobile.jpg]]
 #### CouchPotato
 There is nothing special required for CouchPotato. Just from your mobile browser, browse to https://yourdomain.com/couchpotato and you should see the mobile interface for CouchPotato. Add to your mobile home screen to create a web app.  
 [[images/couchpotato/couchpotatoMobile.png]]
