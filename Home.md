@@ -207,7 +207,7 @@ Set the following variable value:
 Edit */var/www/rutorrent/plugins/unpack/conf.php*
 Set the following variable values:
 
->$deleteAutoArchives = true;
+>$deleteAutoArchives = true;  
 >$unpackToTemp = true;
 
 #### Configure Apache
@@ -372,7 +372,7 @@ sudo service couchpotato stop
 
 Edit *~/.config/NzbDrone/config.xml* and change:
 
-><UrlBase>/sonarr</UrlBase>
+>&lt;UrlBase&gt;/sonarr&lt;/UrlBase&gt;
 
 Edit *~/.config/couchpotato/settings.conf* and change:
 
