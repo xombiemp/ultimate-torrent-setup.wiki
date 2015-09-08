@@ -116,9 +116,9 @@ sudo mkdir -p torrent/{complete/{movie/couchpotato,music,tv/sonarr,game,book,sof
 
 ```
 
-Give these folders full permissions by executing this on the parent directory:
+Make your user the owner of these files by executing this on the parent directory:
 ```
-sudo chmod -R 777 /data
+sudo chown -R $USER: /data/*
 
 ```
 
