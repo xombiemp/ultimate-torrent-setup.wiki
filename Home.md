@@ -27,7 +27,7 @@ sudo apt-get dist-upgrade
 
 Install Prereqs
 ```
-sudo apt-get install -y git-core subversion build-essential automake libtool libcppunit-dev libcurl4-openssl-dev libsigc++-2.0-dev libncurses5-dev zip rar unrar apache2 apache2-utils php5 php5-curl php5-geoip mediainfo libav-tools
+sudo apt-get install -y rtorrent git-core subversion zip rar unrar apache2 apache2-utils php5 php5-curl php5-geoip mediainfo libav-tools
 
 ```
 
@@ -40,60 +40,6 @@ git clone https://github.com/xombiemp/ultimate-torrent-setup.git configs
 ```
 
 ### rTorrent
-
-#### Install xmlrpc from svn
-```
-cd /usr/local/src
-
-sudo svn checkout http://svn.code.sf.net/p/xmlrpc-c/code/advanced xmlrpc-c
-
-cd xmlrpc-c
-
-sudo ./configure
-
-sudo make
-
-sudo make install
-
-```
-
-#### Install libtorrent
-```
-cd /usr/local/src
-
-sudo git clone https://github.com/rakshasa/libtorrent.git
-
-cd libtorrent
-
-sudo ./autogen.sh
-
-sudo ./configure
-
-sudo make
-
-sudo make install
-
-```
-
-#### Install rTorrent
-```
-cd /usr/local/src
-
-sudo git clone https://github.com/rakshasa/rtorrent.git
-
-cd rtorrent
-
-sudo ./autogen.sh
-
-sudo ./configure --with-xmlrpc-c
-
-sudo make
-
-sudo make install
-
-sudo ldconfig
-
-```
 
 #### Make Directories
 Create the config directory for rTorrent
