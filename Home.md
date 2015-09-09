@@ -25,12 +25,6 @@ sudo apt-get dist-upgrade
 
 ```
 
-Install Prereqs
-```
-sudo apt-get install -y rtorrent git-core subversion zip rar unrar apache2 apache2-utils php5 php5-curl php5-geoip mediainfo libav-tools
-
-```
-
 Download the configs repo, which contain the necessary config files you will need.
 ```
 cd ~
@@ -40,6 +34,78 @@ git clone https://github.com/xombiemp/ultimate-torrent-setup.git configs
 ```
 
 ### rTorrent
+
+There are two different ways to install rTorrent. You can install using apt-get which will install an older, stable version of rTorrent/libtorrent or you can compile from the latest source code. Unless you have a specific reason to use the latest source, I would suggest using the apt-get version. Only do one of the following two options:
+
+#### Option 1: Install with apt-get
+
+Install rTorrent + Prereqs
+```
+sudo apt-get install -y rtorrent git-core subversion zip rar unrar apache2 apache2-utils php5 php5-curl php5-geoip mediainfo libav-tools
+
+```
+
+#### Option 2: Compile from source
+
+Install Prereqs
+```
+sudo apt-get install -y git-core subversion build-essential automake libtool libcppunit-dev libcurl4-openssl-dev libsigc++-2.0-dev libncurses5-dev zip rar unrar apache2 apache2-utils php5 php5-curl php5-geoip mediainfo libav-tools
+
+```
+
+Compile xmlrpc
+```
+cd /usr/local/src
+
+sudo svn checkout http://svn.code.sf.net/p/xmlrpc-c/code/advanced xmlrpc-c
+
+cd xmlrpc-c
+
+sudo ./configure
+
+sudo make
+
+sudo make install
+
+```
+
+Compile libtorrent
+```
+cd /usr/local/src
+
+sudo git clone https://github.com/rakshasa/libtorrent.git
+
+cd libtorrent
+
+sudo ./autogen.sh
+
+sudo ./configure
+
+sudo make
+
+sudo make install
+
+```
+
+Compile rTorrent
+```
+cd /usr/local/src
+
+sudo git clone https://github.com/rakshasa/rtorrent.git
+
+cd rtorrent
+
+sudo ./autogen.sh
+
+sudo ./configure --with-xmlrpc-c
+
+sudo make
+
+sudo make install
+
+sudo ldconfig
+
+```
 
 #### Make Directories
 Create the config directory for rTorrent
