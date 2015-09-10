@@ -14,7 +14,6 @@ We'll also create some Ratio Rules that will seed a torrent of a specific label 
 The end result will be: you add a show to Sonarr, Sonarr will automatically search for new episodes and download the torrent file as soon as it's available. The torrent will be added and started in rTorrent. As soon as the download is complete, Sonarr will process the hard link of the data by renaming it nicely and placing it in a nice, organized TV Shows folder. Meanwhile rTorrent will still be seeding the original file until it reaches the defined ratio, and then will auto delete the torrent and the original file from the download dir.  100% automated TV downloading! Couchpotato does the same thing for movies.
 
 ## Install rTorrent, ruTorrent, Sonarr, CouchPotato
-
 Login as your user then execute these commands one line at a time.
 
 Update Ubuntu
@@ -25,20 +24,10 @@ sudo apt-get dist-upgrade
 
 ```
 
-Download the configs repo, which contain the necessary config files you will need.
-```
-cd ~
-
-git clone https://github.com/xombiemp/ultimate-torrent-setup.git configs
-
-```
-
 ### rTorrent
-
 There are two different ways to install rTorrent. You can install using apt-get which will install an older, stable version of rTorrent/libtorrent or you can compile from the latest source code. Unless you have a specific reason to use the latest source, I would suggest using the apt-get version. Only do one of the following two options:
 
 #### Option 1: Install with apt-get
-
 Install rTorrent + Prereqs
 ```
 sudo apt-get install -y rtorrent git-core subversion zip rar unrar apache2 apache2-utils php5 php5-curl php5-geoip mediainfo libav-tools
@@ -46,7 +35,6 @@ sudo apt-get install -y rtorrent git-core subversion zip rar unrar apache2 apach
 ```
 
 #### Option 2: Compile from source
-
 Install Prereqs
 ```
 sudo apt-get install -y git-core subversion build-essential automake libtool libcppunit-dev libcurl4-openssl-dev libsigc++-2.0-dev libncurses5-dev zip rar unrar apache2 apache2-utils php5 php5-curl php5-geoip mediainfo libav-tools
@@ -137,6 +125,13 @@ sudo chown -R $USER: /data/*
 or whatever your path is.
 
 #### Make Config Files and Boot Script
+Download the configs repo, which contain the necessary config files you will need.
+```
+cd ~
+
+git clone https://github.com/xombiemp/ultimate-torrent-setup.git configs
+
+```
 
 Make rTorrent config file:
 ```
@@ -267,7 +262,6 @@ sudo htpasswd -c /etc/apache2/passwd APACHE_WEBAUTH_USER
 Replace APACHE_WEBAUTH_USER in the command with the same username as you put in the bottom of rtorrent.rc.
 
 ###### Create self-signed SSL cert (you can skip this step if you are using a signed cert)
-
 Edit */etc/ssl/openssl.cnf* and uncomment the line that says:
 
 >req_extensions = v3_req # The extensions to add to a certificate request
@@ -318,7 +312,6 @@ Edit */etc/php5/cli/php.ini* and do the same thing as above.
 ### Sonarr
 
 #### Install Sonarr, Bootscripts and Configure
-
 ```
 cd ~
 
@@ -341,7 +334,6 @@ Edit */etc/init/sonarr.conf* and change the following to your user name:
 ### CouchPotato
 
 #### Install CouchPotato, Bootscripts and Configure
-
 ```
 cd ~
 
@@ -366,7 +358,6 @@ Edit */etc/default/couchpotato* and change the following to your user name:
 >CP_USER=YOURUSER 
 
 ### Finish up
-
 ```
 sudo service apache2 restart
 
