@@ -135,8 +135,6 @@ git clone https://github.com/xombiemp/ultimate-torrent-setup.git configs
 
 Make rTorrent config file:
 ```
-cd ~
-
 mv ~/configs/rtorrent.rc ~/.config/rtorrent/
 
 ```
@@ -301,7 +299,7 @@ You’ll now have to fill out some info about your certificate.  This is an exam
 ###### Configure some Apache and PHP default values
 Edit */etc/apache2/apache2.conf* and add the directive for your server’s hostname:
 
->ServerName “hostname”
+>ServerName “yourdomain.com”
 
 Edit */etc/php5/apache2/php.ini* and search for the line that contains date.timezone =.  Set the value for your timezone from <a href="http://www.php.net/timezones" target="_blank">PHP Timezones</a>. Mine looks like:
 
