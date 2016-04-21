@@ -3,7 +3,7 @@
 ## Introduction
 
 ### Assumptions
-This guide will help you setup the ultimate automatic torrent downloading solution. You will setup and configure, on Ubuntu server 14.04, rTorrent+ruTorrent, Sonarr, CouchPotato and Apache as a reverse proxy for all these. This guide assumes that you would like to be able to access all these interfaces from anywhere on the Internet (using a login form secured with an SSL certificate) and that you have a domain name you will use. This guide includes making a self-signed certificate if you don't have or don't want to purchase an SSL cert. Just keep in mind that you will get a certificate warning until you add a permanent exception in your browser. I would suggest using a certificate that is signed by a legitimate Certificate Authority. I personally use one that I got absolutely free from <a href="http://www.startssl.com" target="_blank">StartSSL</a>.
+This guide will help you setup the ultimate automatic torrent downloading solution. You will setup and configure, on Ubuntu server 16.04, rTorrent+ruTorrent, Sonarr, CouchPotato and Apache as a reverse proxy for all these. This guide assumes that you would like to be able to access all these interfaces from anywhere on the Internet (using a login form secured with an SSL certificate) and that you have a domain name you will use. This guide includes making a self-signed certificate if you don't have or don't want to purchase an SSL cert. Just keep in mind that you will get a certificate warning until you add a permanent exception in your browser. I would suggest using a certificate that is signed by a legitimate Certificate Authority. I personally use one that I got absolutely free from <a href="http://www.startssl.com" target="_blank">StartSSL</a>.
 
 ### How it Works
 We will be using the ruTorrent plugins autotools, ratio & extratio to accomplish what we want. The way these plugins work is best described by an example:  
@@ -18,26 +18,26 @@ Login as your user then execute these commands one line at a time.
 
 Update Ubuntu
 ```
-sudo apt-get update
+sudo apt update
 
-sudo apt-get dist-upgrade
+sudo apt full-upgrade
 
 ```
 
 ### rTorrent
-There are two different ways to install rTorrent. You can install using apt-get which will install an older, stable version of rTorrent/libtorrent or you can compile from the latest source code. Unless you have a specific reason to use the latest source, I would suggest using the apt-get version. Only do one of the following two options:
+There are two different ways to install rTorrent. You can install using apt or you can compile from the latest source code. Unless you have a specific reason to use the latest source, I would suggest using the apt version. Only do one of the following two options:
 
-#### Option 1: Install with apt-get
+#### Option 1: Install with apt
 Install rTorrent + Prereqs
 ```
-sudo apt-get install -y rtorrent git-core subversion zip rar unrar apache2 apache2-utils php5 php5-curl php5-geoip mediainfo libav-tools
+sudo apt install -y git subversion rtorrent zip unzip rar unrar mediainfo ffmpeg apache2 libapache2-mod-php php php-curl php-geoip python python-openssl python-lxml
 
 ```
 
 #### Option 2: Compile from source
 Install Prereqs
 ```
-sudo apt-get install -y git-core subversion build-essential automake libtool libcppunit-dev libcurl4-openssl-dev libsigc++-2.0-dev libncurses5-dev zip rar unrar apache2 apache2-utils php5 php5-curl php5-geoip mediainfo libav-tools
+sudo apt install -y git subversion build-essential automake libtool libcppunit-dev libcurl4-openssl-dev libsigc++-2.0-dev libncurses5-dev zlib1g-dev libssl-dev zip unzip rar unrar mediainfo ffmpeg apache2 libapache2-mod-php php php-curl php-geoip python python-openssl python-lxml
 
 ```
 
@@ -98,7 +98,7 @@ sudo ldconfig
 #### Make Directories
 Create the config directory for rTorrent
 ```
-mkdir -p ~/.config/rtorrent
+mkdir -p ~/.config/rtorrent/session
 
 ```
 
@@ -156,13 +156,18 @@ Also look for
 at the bottom and change it to the user that you want to use for Apache web authentication (we haven't created the login yet but we will later). Change any other random options that you want.
 
 ```
-sudo mv ~/configs/rtorrent.conf /etc/init/
+sudo mv ~/configs/rtorrent.service /etc/systemd/system/
 
 ```
 
-Edit */etc/init/rtorrent.conf* and change the three occurrences of the following to your user:
+Edit */etc/systemd/system/rtorrent.service* and change the three occurrences of the following to your user:
 
 >YOURUSER
+
+```
+sudo systemctl enable rtorrent.service
+
+```
 
 ### ruTorrent
 
@@ -204,11 +209,6 @@ Set the $downloadpath variable to match the domain you will use to access your s
 
 >$downloadpath = 'http://yourdomain.com/public/share.php';
 
-Edit */var/www/rutorrent/plugins/screenshots/conf.php*
-Set the following variable value:
-
->$pathToExternals['ffmpeg'] = '/usr/bin/avconv';
-
 Edit */var/www/rutorrent/plugins/unpack/conf.php*
 Set the following variable values:
 
@@ -227,11 +227,13 @@ sudo a2ensite apache-portal.conf
 
 ```
 
-Edit */etc/apache2/sites-available/apache-portal.conf* and find all four instances of
+Edit */etc/apache2/sites-available/apache-portal.conf* and find all five instances of
 
 >SessionCryptoPassphrase CHANGEME
 
-and change CHANGEME to the same unique passphrase of your choosing. You won't need to use it, it's just for encrypting the session cookie.
+and change CHANGEME to the same unique passphrase of your choosing. You won't need to use it, it's just for encrypting the session cookie.  
+
+Change the values of the two occurrences of ServerAlias to your domain name.
 
 ###### Enable necessary modules
 ```
@@ -297,15 +299,15 @@ You’ll now have to fill out some info about your certificate.  This is an exam
 >Email Address []:  
 
 ###### Configure some Apache and PHP default values
-Edit */etc/apache2/apache2.conf* and add the directive for your server’s hostname:
+Edit */etc/apache2/apache2.conf* and add the directive ServerName and make it your domain name:
 
 >ServerName “yourdomain.com”
 
-Edit */etc/php5/apache2/php.ini* and search for the line that contains date.timezone =.  Set the value for your timezone from <a href="http://www.php.net/timezones" target="_blank">PHP Timezones</a>. Mine looks like:
+Edit */etc/php/7.0/apache2/php.ini* and search for the line that contains date.timezone =.  Set the value for your timezone from <a href="http://www.php.net/timezones" target="_blank">PHP Timezones</a>. Mine looks like:
 
 >date.timezone = America/Denver
 
-Edit */etc/php5/cli/php.ini* and do the same thing as above.
+Edit */etc/php/7.0/cli/php.ini* and do the same thing as above.
 
 ### Sonarr
 
@@ -317,46 +319,54 @@ sudo apt-key adv --keyserver keyserver.ubuntu.com --recv-keys FDA5DFFC
 
 sudo echo "deb http://apt.sonarr.tv/ master main" | sudo tee /etc/apt/sources.list.d/sonarr.list
 
-sudo apt-get update
+sudo apt update
 
-sudo apt-get install -y nzbdrone
+sudo apt install -y nzbdrone
 
-sudo mv ~/configs/sonarr.conf /etc/init/
+sudo mv ~/configs/sonarr.service /etc/systemd/system/
 
 ```
 
-Edit */etc/init/sonarr.conf* and change the following to your user name:
+Edit */etc/systemd/system/sonarr.service* and change the two occurrences of the following to your user name:
 
->setuid YOURUSER
+>YOURUSER
+
+```
+sudo systemctl enable sonarr.service
+
+```
 
 ### CouchPotato
 
 #### Install CouchPotato, Bootscripts and Configure
 ```
-cd ~
+cd /opt
 
-git clone https://github.com/RuudBurger/CouchPotatoServer.git .couchpotato
+sudo git clone https://github.com/RuudBurger/CouchPotatoServer.git
 
-sudo cp ~/.couchpotato/init/ubuntu /etc/init.d/couchpotato
+sudo chown -R $USER: /opt/CouchPotatoServer
 
-sudo chmod +x /etc/init.d/couchpotato
-
-sudo update-rc.d couchpotato defaults
+sudo mv ~/configs/couchpotato.service /etc/systemd/system/
 
 mkdir ~/.config/couchpotato
-
-sudo mv ~/configs/couchpotato /etc/default/
 
 sudo rm -r ~/configs/
 
 ```
 
-Edit */etc/default/couchpotato* and change the following to your user name:
+Edit */etc/systemd/system/couchpotato.service* and change the four occurrences of the following to your user name:
 
->CP_USER=YOURUSER 
+>YOURUSER
+
+```
+sudo systemctl enable couchpotato.service
+
+```
 
 ### Finish up
 ```
+cd ~
+
 sudo service apache2 restart
 
 sudo service rtorrent restart
@@ -422,11 +432,11 @@ Move the switch to Shown next to Advanced Settings. Switch Rename Episodes to Ye
 
 Click on the Indexers tab.  
 [[images/sonarr/Indexers.png]]  
-Click the plus button to add your desired providers. Configure the provider with the info it asks for, which you will usually find in your respective rss feed url for the tracker. If your tracker does not support search, I would suggest checking out <a href="https://github.com/zone117x/Jackett" target="_blank">Jackett</a>. It is a separate webapp that adds search capabilities to many trackers. I haven't used it personally, but I've heard it works well.
+Click the plus button to add your desired providers. Configure the provider with the info it asks for, which you will usually find in your respective rss feed url for the tracker. If your tracker does not support search, I would suggest checking out <a href="https://github.com/Jackett/Jackett" target="_blank">Jackett</a>. It is a separate webapp that adds search capabilities to many trackers. I haven't used it personally, but I've heard it works well.
 
 Click on the Download Client tab.  
 [[images/sonarr/DownloadClient.png]]  
-Click the plus sign and click Torrent Blackhole. For the Torrent Folder browse to your sonarr watch directory. In our example it would be /data/torrent/watch/tv/sonarr. For the Watch Folder browse to your sonarr complete folder. In our example it would be /data/torrent/complete/tv/sonarr.
+Click the plus sign and click Torrent Blackhole. For the Torrent Folder browse to your sonarr watch directory. In our example it would be /data/torrent/watch/tv/sonarr. For the Watch Folder browse to your sonarr complete folder. In our example it would be /data/torrent/complete/tv/sonarr. Turn Read Only to No.
 
 Click on Series -> Add Series -> Import Existing Series On Disk  
 Browse to your TV Shows folder. In our example it would be /data/Media/TV Shows/  
@@ -471,7 +481,7 @@ Click Metadata and match my settings
 [[images/couchpotato/Metadata-cp.png]]
 
 ## Conclusion
-Now that everything is configured you can add TV shows to Sonarr and movies to Couchpotato and watch the magic. You can update Sonarr using apt-get. CouchPotato will notify you in it's interface when it has updates available.  You can keep ruTorrent up to date by running the update-rutorrent script again. If rTorrent releases an update that you want to install, just follow the install sections of this guide again with the new files for xmlrpc, libtorrent and rTorrent.
+Now that everything is configured you can add TV shows to Sonarr and movies to Couchpotato and watch the magic. You can update Sonarr using apt. CouchPotato will notify you in it's interface when it has updates available.  You can keep ruTorrent up to date by running the update-rutorrent script again. If rTorrent releases an update that you want to install, just follow the install sections of this guide again with the new files for xmlrpc, libtorrent and rTorrent.
 
 Enjoy 100% automated TV and movie downloading!
 
@@ -508,7 +518,7 @@ If you haven't heard about <a href="http://www.bittorrent.com/sync" target="_bla
 ```
 cd ~
 
-wget https://download-cdn.getsyncapp.com/stable/linux-x64/BitTorrent-Sync_x64.tar.gz
+wget https://download-cdn.getsync.com/stable/linux-x64/BitTorrent-Sync_x64.tar.gz
 
 sudo tar xvzf BitTorrent-Sync_x64.tar.gz -C /usr/local/bin/ btsync
 
@@ -518,10 +528,10 @@ mkdir ~/.config/btsync
 
 btsync --dump-sample-config > ~/.config/btsync/config.json
 
-sudo wget https://raw.github.com/xombiemp/ultimate-torrent-setup/master/btsync.conf -P /etc/init/
+sudo wget https://raw.github.com/xombiemp/ultimate-torrent-setup/master/btsync.service -P /etc/systemd/system/
 
 ```
-Edit */etc/init/btsync.conf* and change the three occurrences of the following to your user name:
+Edit */etc/systemd/system/btsync.service* and change the three occurrences of the following to your user name:
 
 >YOURUSER
 
@@ -532,40 +542,15 @@ Change the following to what you want:
 Uncomment and change the following to /home/YOURUSER/.config/btsync/
 >"storage_path" : "/home/user/.sync"
 
-Add the following to */etc/apache2/sites-available/apache-portal.conf* under the &lt;VirtualHost *:443&gt; section and change the SessionCryptoPassphrase to what the others are.
 ```
-    <Location /btsync>
-        Require valid-user
-        AuthType form
-        AuthFormProvider file
-        AuthFormLoginSuccessLocation /btsync
-        AuthUserFile "/etc/apache2/passwd"
-        AuthName "My Login"
-        Session On
-        SessionMaxAge 1800
-        SessionCookieName session path=/
-        SessionCryptoPassphrase CHANGEME
-        ErrorDocument 401 /login.html
-        ProxyPass http://localhost:8888
-        ProxyPassReverse http://localhost:8888
-        RequestHeader set X-Forwarded-Proto "https"
-        RequestHeader set X-Forwarded-Port "443"
-    </Location>
-```
-and add this under the &lt;VirtualHost *:443&gt; section
-```
-        Redirect permanent /gui /btsync/gui
-```
+sudo systemctl enable btsync
 
-```
- sudo service btsync start
- 
- sudo service apache2 restart
- 
+sudo service btsync start
+
 ```
 
 Now browse to https://yourdomain.com/btsync  
-Click continue with out filling in a username or password. Accept the agreement and click continue. Click This is my first Sync 2.0 device, finally click Create Identity.
+Fill in a username and click continue with out filling in a password. Accept the agreement and click Get Started.
 
 Click the Add Folder button:  
 [[images/btsync/addFolder.png]]  
