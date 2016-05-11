@@ -91,6 +91,8 @@ sudo make
 
 sudo make install
 
+sudo ln -s /usr/local/bin/rtorrent /usr/bin/
+
 sudo ldconfig
 
 ```
