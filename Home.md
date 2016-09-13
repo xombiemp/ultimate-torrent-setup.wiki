@@ -518,45 +518,31 @@ Sonarr has a responsive design that is very functional on a mobile device. From 
 There is nothing special required for CouchPotato. Just from your mobile browser, browse to https://yourdomain.com/couchpotato and you should see the mobile interface for CouchPotato. Add to your mobile home screen to create a web app.  
 [[images/couchpotato/couchpotatoMobile.png]]
 
-### BitTorrent Sync watch folders
-If you haven't heard about <a href="http://www.bittorrent.com/sync" target="_blank">BitTorrent Sync</a> yet, go read about it. It is awesome! It's like Dropbox, but instead of syncing to the cloud first, the folders sync from Peer to Peer. We can set up BitTorrent Sync on our watch directory so that we are able to drop .torrent files into those directories from any device. On iOS for instance, you can download a .torrent file in Safari and then use the Open with... option to place the file in one of the watch folders, depending on the category. Then BitTorrent Sync will sync that file to all the Peers connected to it, includng our Ubuntu server, which means the .torrent file will be downloaded to the correct watch folder and picked up by ruTorrent immediately!
+### Resilio Sync watch folders
+<a href="https://getsync.com" target="_blank">Resilio Sync</a> is like Dropbox, but instead of syncing to the cloud first, the folders sync from Peer to Peer. We can set up Resilio Sync on our watch directory so that we are able to drop .torrent files into those directories from any device. On iOS for instance, you can download a .torrent file in Safari and then use the Open with... option to place the file in one of the watch folders, depending on the category. Then Resilio Sync will sync that file to all the Peers connected to it, includng our Ubuntu server, which means the .torrent file will be downloaded to the correct watch folder and picked up by ruTorrent immediately!
 ```
-sudo adduser --system --home=/var/lib/btsync --group btsync
-
-sudo adduser btsync media
-
 cd ~
 
-wget https://download-cdn.getsync.com/stable/linux-x64/BitTorrent-Sync_x64.tar.gz
+wget -qO - https://linux-packages.getsync.com/resilio-sync/key.asc | sudo apt-key add -
 
-sudo tar xvzf BitTorrent-Sync_x64.tar.gz -C /usr/local/bin/ btsync
+sudo echo "deb http://linux-packages.getsync.com/resilio-sync/deb resilio-sync non-free" | sudo tee /etc/apt/sources.list.d/resilio-sync.list
 
-rm BitTorrent-Sync_x64.tar.gz
+sudo apt update
 
-sudo sh -c "btsync --dump-sample-config > /var/lib/btsync/config.json"
+sudo apt install -y resilio-sync
 
-```
+sudo mkdir /etc/systemd/system/resilio-sync.service.d
 
-Edit */var/lib/btsync/config.json*
-Change the following to what you want:
->"device_name": "My Sync Device"
+sudo echo -e "[Service]\nGroup=media" | sudo tee /etc/systemd/system/resilio-sync.service.d/override.conf
 
-Uncomment and change the following to /var/lib/btsync/
->"storage_path" : "/home/user/.sync"
+sudo systemctl enable resilio-sync.service
 
-```
-sudo chown -R btsync:btsync /var/lib/btsync/*
-
-sudo wget https://raw.github.com/xombiemp/ultimate-torrent-setup/master/btsync.service -P /etc/systemd/system/
-
-sudo systemctl enable btsync
-
-sudo service btsync start
+sudo systemctl start resilio-sync.service
 
 ```
 
-Now browse to https://yourdomain.com/btsync  
-Fill in a username and click continue with out filling in a password. Accept the agreement and click Get Started.
+Now browse to https://yourdomain.com/rslsync  
+Fill in a username and click Create Identity.
 
 Click the Add Folder button:  
 [[images/btsync/addFolder.png]]  
@@ -566,8 +552,8 @@ Now click the 3 dots menu next to the folder and click Preferences:
 [[images/btsync/FolderPreferences.png]]  
 Configure it how you want. This is how I have mine configured.
 
-Now you can click the gear cog -> My Devices to add your desktop and any mobile devices you want.  
-When you download a torrent click the Open in BitTorrent Sync option and then the BitTorrent Sync app will launch.  
+Now you can click the Share button and use the Key to add your Desktop client or the QR code to add the mobile client.  
+When you download a torrent click the Open in > Copy to Sync option and then the Sync app will launch.  
 [[images/btsync/OpenIn.png]]  
 Just browse to the correct watch folder, based on the category of torrent, and then it will sync back to your Ubuntu server and be picked up and started immediately by ruTorrent and receive the correct label based on the folder you placed it in.
 
