@@ -3,7 +3,7 @@
 ## Introduction
 
 ### Assumptions
-This guide will help you setup the ultimate automatic torrent downloading solution. You will setup and configure, on Ubuntu server 16.04, rTorrent+ruTorrent, Sonarr, CouchPotato and Apache as a reverse proxy for all these. This guide assumes that you would like to be able to access all these interfaces from anywhere on the Internet (using a login form secured with an SSL certificate) and that you have a domain name you will use. This guide includes making a self-signed certificate if you don't have or don't want to purchase an SSL cert. Just keep in mind that you will get a certificate warning until you add a permanent exception in your browser. I would suggest using a certificate that is signed by a legitimate Certificate Authority. I personally use one that I got absolutely free from <a href="http://www.startssl.com" target="_blank">StartSSL</a>.
+This guide will help you setup the ultimate automatic torrent downloading solution. You will setup and configure, on Ubuntu server 16.04, rTorrent+ruTorrent, Sonarr, CouchPotato and Apache as a reverse proxy for all these. This guide assumes that you would like to be able to access all these interfaces from anywhere on the Internet (using a login form secured with an SSL certificate) and that you have a domain name you will use. If you don't have a domain name yet see the section called Domain Name and Dynamic DNS at the end of this guide. This guide includes obtaining a free SSL certificate from Let's Encrypt. Your domain name should alredy be set up and pointing to your external ip address which in turn should be forwarding to your Ubuntu box. The following ports need to be open in your firewall and forwarded to your Ubuntu box: 80 and 443 for access to the web interfaces, and 22 if you want ssh access remotely. The port that rTorrent is configured to use needs to be open, in this guide its 49155 by default.
 
 ### How it Works
 We will be using the ruTorrent plugins autotools, ratio & extratio to accomplish what we want. The way these plugins work is best described by an example:  
@@ -20,24 +20,23 @@ Update Ubuntu
 ```
 sudo apt update
 
-sudo apt full-upgrade
+sudo apt full-upgrade -y
+
+```
+
+### Make media group
+Create a group named media. All the apps will be part of this group.
+```
+sudo addgroup --system media
+
+sudo adduser $USER media
 
 ```
 
 ### rTorrent
-There are two different ways to install rTorrent. You can install using apt or you can compile from the latest source code. Unless you have a specific reason to use the latest source, I would suggest using the apt version. Only do one of the following two options:
-
-#### Option 1: Install with apt
-Install rTorrent + Prereqs
-```
-sudo apt install -y git subversion rtorrent zip unzip rar unrar mediainfo ffmpeg apache2 libapache2-mod-php php php-curl php-geoip python python-openssl python-lxml
-
-```
-
-#### Option 2: Compile from source
 Install Prereqs
 ```
-sudo apt install -y git subversion build-essential automake libtool libcppunit-dev libcurl4-openssl-dev libsigc++-2.0-dev libncurses5-dev zlib1g-dev libssl-dev zip unzip rar unrar mediainfo ffmpeg apache2 libapache2-mod-php php php-curl php-geoip python python-openssl python-lxml
+sudo apt install -y git subversion build-essential automake libtool libcppunit-dev libcurl4-openssl-dev libsigc++-2.0-dev libncurses5-dev zlib1g-dev libssl-dev zip unzip rar unrar mediainfo ffmpeg apache2 libapache2-mod-php php php-curl php-geoip python python-openssl python-lxml python-letsencrypt-apache
 
 ```
 
@@ -95,12 +94,16 @@ sudo ln -s /usr/local/bin/rtorrent /usr/bin/
 
 sudo ldconfig
 
+sudo adduser --system --home=/var/lib/rtorrent --group rtorrent
+
+sudo adduser rtorrent media
+
 ```
 
 #### Make Directories
 Create the config directory for rTorrent
 ```
-mkdir -p ~/.config/rtorrent/session
+sudo mkdir -p /var/lib/rtorrent/session
 
 ```
 
@@ -120,7 +123,9 @@ sudo mkdir -p torrent/{complete/{movie/couchpotato,music,tv/sonarr,game,book,sof
 
 Make your user the owner of these files by executing this on the parent directory:
 ```
-sudo chown -R $USER: /data/*
+sudo chown -R $USER:media /data/*
+
+sudo chmod -R 775 /data/*
 
 ```
 
@@ -131,42 +136,32 @@ Download the configs repo, which contain the necessary config files you will nee
 ```
 cd ~
 
-git clone https://github.com/xombiemp/ultimate-torrent-setup.git configs
+sudo git clone https://github.com/xombiemp/ultimate-torrent-setup.git configs
 
 ```
 
 Make rTorrent config file:
 ```
-mv ~/configs/rtorrent.rc ~/.config/rtorrent/
+sudo mv ~/configs/rtorrent.rc /var/lib/rtorrent/
 
 ```
 
-Edit *~/.config/rtorrent/rtorrent.rc* and look for where it says 
+Edit */var/lib/rtorrent/rtorrent.rc* and look for where it says 
 
 >/CHANGE/THIS/PATH 
 
 for the directory path and edit the path for your setup. In our example, the directory path is the download directory we created previously, /data/torrent/download.
 Look for 
 
->YOURUSER 
-
-in the session path and change it to your username.  
-Also look for 
-
 >APACHE_WEBAUTH_USER 
 
 at the bottom and change it to the user that you want to use for Apache web authentication (we haven't created the login yet but we will later). Change any other random options that you want.
 
 ```
+sudo chown -R rtorrent:rtorrent /var/lib/rtorrent/*
+
 sudo mv ~/configs/rtorrent.service /etc/systemd/system/
 
-```
-
-Edit */etc/systemd/system/rtorrent.service* and change the three occurrences of the following to your user:
-
->YOURUSER
-
-```
 sudo systemctl enable rtorrent.service
 
 ```
@@ -177,8 +172,6 @@ sudo systemctl enable rtorrent.service
 The script update-rutorrent will install ruTorrent and any plugins you want automatically. Then whenever you run it again it will update ruTorrent and any plugins that have updates.
 ```
 sudo mv ~/configs/update-rutorrent /usr/local/bin/
-
-sudo chmod +x /usr/local/bin/update-rutorrent
 
 ```
 
@@ -193,13 +186,17 @@ sudo update-rutorrent
 
 #### Edit ruTorrent configs
 Edit */var/www/rutorrent/conf/config.php*
+Change:
+
+>$saveUploadedTorrents = false;
+
 Change $topDirectory to the top directory where your torrents are downloaded. In our example:
 
 >$topDirectory = '/data/';
 
 Change:
 
->$saveUploadedTorrents = false;
+>$profileMask = 0775;
 
 Edit */var/www/rutorrent/plugins/autotools/conf.php*
 The $autowatch_interval variable is how often in seconds it looks in the watch folders for new torrent files. I changed mine to:
@@ -219,13 +216,15 @@ Set the following variable values:
 
 #### Configure Apache
 
+###### Enable necessary modules
+```
+sudo a2enmod rewrite request headers proxy_http auth_form session_cookie session_crypto ssl
+
+```
+
 ###### Make Apache config file
 ```
 sudo mv ~/configs/apache-portal.conf /etc/apache2/sites-available/
-
-sudo a2dissite 000-default.conf
-
-sudo a2ensite apache-portal.conf
 
 ```
 
@@ -235,11 +234,38 @@ Edit */etc/apache2/sites-available/apache-portal.conf* and find all five instanc
 
 and change CHANGEME to the same unique passphrase of your choosing. You won't need to use it, it's just for encrypting the session cookie.  
 
-Change the values of the two occurrences of ServerAlias to your domain name.
+Change the values of the 4 occurrences of yourdomain.com to your domain name.
 
-###### Enable necessary modules
+###### Get SSL cert and enable site
 ```
-sudo a2enmod rewrite request headers proxy_http auth_form session_cookie session_crypto ssl
+sudo a2dissite 000-default.conf
+
+sudo a2ensite default-ssl.conf
+
+sudo service apache2 restart
+
+sudo letsencrypt certonly --apache
+
+```
+
+Enter your email address, agree to the Terms of Service and select your domain.
+
+```
+sudo a2dissite default-ssl.conf
+
+sudo a2ensite apache-portal.conf
+
+```
+
+###### Enable automatic certificate renewal
+```
+sudo mv ~/configs/letsencrypt.service /etc/systemd/system/
+
+sudo mv ~/configs/letsencrypt.timer /etc/systemd/system/
+
+sudo systemctl enable letsencrypt.timer
+
+sudo systemctl start letsencrypt.timer
 
 ```
 
@@ -251,8 +277,6 @@ sudo mkdir /var/www/public
 
 sudo ln -s /var/www/rutorrent/plugins/fileshare/share.php /var/www/public/
 
-sudo chown -R www-data:www-data /var/www/*
-
 ```
 
 ###### Create password for Apache authentication
@@ -263,47 +287,14 @@ sudo htpasswd -c /etc/apache2/passwd APACHE_WEBAUTH_USER
 
 Replace APACHE_WEBAUTH_USER in the command with the same username as you put in the bottom of rtorrent.rc.
 
-###### Create self-signed SSL cert (you can skip this step if you are using a signed cert)
-Edit */etc/ssl/openssl.cnf* and uncomment the line that says:
-
->req_extensions = v3_req # The extensions to add to a certificate request
-
-Go the v3_req section and add subjectAltName variable at the bottom so it looks like
-
->[ v3_req ]
->
->\# Extensions to add to a certificate request
->
->basicConstraints = CA:FALSE  
->keyUsage = nonRepudiation, digitalSignature, keyEncipherment  
->subjectAltName = @alt_names
-
-Under that section add another section that lists your domain name so it looks like
-
->[ alt_names ]  
->DNS.1 = yourdomain.com  
->DNS.2 = *.yourdomain.com
-
-Now generate your certificate:
-```
-sudo openssl req -new -newkey rsa:2048 -x509 -extensions v3_req -days 36500 -nodes -out /etc/apache2/ssl.pem -keyout /etc/apache2/ssl.pem
-
-```
-
-You’ll now have to fill out some info about your certificate.  This is an example:
-
->Country Name (2 letter code) [AU]:US  
->State or Province Name (full name) [Some-State]:California  
->Locality Name (eg, city) []:Los Angeles  
->Organization Name (eg, company) [Internet Widgits Pty Ltd]:FakeName  
->Organizational Unit Name (eg, section) []:IT  
->Common Name (e.g. server FQDN or YOUR name) []:FakeName  
->Email Address []:  
-
 ###### Configure some Apache and PHP default values
-Edit */etc/apache2/apache2.conf* and add the directive ServerName and make it your domain name:
+Edit */etc/apache2/envvars* and change:
 
->ServerName “yourdomain.com”
+>export APACHE_RUN_GROUP=media
+
+Add below that:
+
+>umask 0002
 
 Edit */etc/php/7.0/apache2/php.ini* and search for the line that contains date.timezone =.  Set the value for your timezone from <a href="http://www.php.net/timezones" target="_blank">PHP Timezones</a>. Mine looks like:
 
@@ -311,10 +302,26 @@ Edit */etc/php/7.0/apache2/php.ini* and search for the line that contains date.t
 
 Edit */etc/php/7.0/cli/php.ini* and do the same thing as above.
 
+###### Add Apache user www-data to media group
+```
+sudo adduser www-data media
+
+sudo chgrp -R media /var/www/rutorrent/share/*
+
+sudo find /var/www/rutorrent/share/* -type d -exec chmod 775 {} \;
+
+sudo find /var/www/rutorrent/share/* -type f -exec chmod 664 {} \;
+
+```
+
 ### Sonarr
 
 #### Install Sonarr, Bootscripts and Configure
 ```
+sudo adduser --system --home=/var/lib/sonarr --group sonarr
+
+sudo adduser sonarr media
+
 cd ~
 
 sudo apt-key adv --keyserver keyserver.ubuntu.com --recv-keys FDA5DFFC
@@ -325,15 +332,10 @@ sudo apt update
 
 sudo apt install -y nzbdrone
 
+sudo chown -R sonarr:media /opt/NzbDrone
+
 sudo mv ~/configs/sonarr.service /etc/systemd/system/
 
-```
-
-Edit */etc/systemd/system/sonarr.service* and change the two occurrences of the following to your user name:
-
->YOURUSER
-
-```
 sudo systemctl enable sonarr.service
 
 ```
@@ -342,26 +344,21 @@ sudo systemctl enable sonarr.service
 
 #### Install CouchPotato, Bootscripts and Configure
 ```
+sudo adduser --system --home=/var/lib/couchpotato --group couchpotato
+
+sudo adduser couchpotato media
+
 cd /opt
 
 sudo git clone https://github.com/RuudBurger/CouchPotatoServer.git
 
-sudo chown -R $USER: /opt/CouchPotatoServer
+sudo chown -R couchpotato:media /opt/CouchPotatoServer
 
 sudo mv ~/configs/couchpotato.service /etc/systemd/system/
 
-mkdir ~/.config/couchpotato
+sudo systemctl enable couchpotato.service
 
 sudo rm -r ~/configs/
-
-```
-
-Edit */etc/systemd/system/couchpotato.service* and change the four occurrences of the following to your user name:
-
->YOURUSER
-
-```
-sudo systemctl enable couchpotato.service
 
 ```
 
@@ -383,11 +380,11 @@ sudo service couchpotato stop
 
 ```
 
-Edit *~/.config/NzbDrone/config.xml* and change:
+Edit */var/lib/sonarr/.config/NzbDrone/config.xml* and change:
 
 >&lt;UrlBase&gt;/sonarr&lt;/UrlBase&gt;
 
-Edit *~/.config/couchpotato/settings.conf* and change:
+Edit */var/lib/couchpotato/settings.conf* and change:
 
 >url_base = /couchpotato
 
@@ -440,6 +437,10 @@ Click on the Download Client tab.
 [[images/sonarr/DownloadClient.png]]  
 Click the plus sign and click Torrent Blackhole. For the Torrent Folder browse to your sonarr watch directory. In our example it would be /data/torrent/watch/tv/sonarr. For the Watch Folder browse to your sonarr complete folder. In our example it would be /data/torrent/complete/tv/sonarr. Turn Read Only to No.
 
+Click on the General tab.  
+[[images/sonarr/General.png]]  
+Turn Open browser on start to No. Change Log Level to Debug.
+
 Click on Series -> Add Series -> Import Existing Series On Disk  
 Browse to your TV Shows folder. In our example it would be /data/Media/TV Shows/  
 [[images/sonarr/SelectFolder.png]]  
@@ -447,40 +448,42 @@ Click the close button.
 
 ### CouchPotato
 Now browse to https://yourdomain.com/couchpotato  
-You'll see a Wizard when you first login. Just click the Finish button; we'll configure the settings manually.
+You'll see a Wizard when you first login. Just scroll to the bottom and click the I'm ready to start the awesomeness! button; we'll configure the settings manually.
 
-Click the gear cog and click settings.
+Click the gear cog and click settings. Switch the Show advanced option to on.
 
 [[images/couchpotato/General-cp.png]]  
 Uncheck Launch the browser when I start.
 
-Click on Searcher, check the box for Advanced Settings  
+[[images/couchpotato/General-Advanced.png]]  
+Check Enable debugging. Change Folder CHMOD to 0775. Change File CHMOD to 0664. Uncheck Automatically update when update is available. (This is a personal preference. I like to read what's been update before I apply the update.)
+
+Click on Searcher.  
 [[images/couchpotato/Searcher.png]]  
-Change the search frequency if you want.
+Turn on Always Search. Change the search frequency to what you want. Set First Search to torrents.
 
 [[images/couchpotato/Providers-cp.png]]  
-Configure your providers.
+Disable any providers you don't use. Enable and configure any that you do use.
 
 Click Categories  
 [[images/couchpotato/Categories.png]]  
-You can create a category like the above that requires the source to be Blu-Ray. 
+You can create categories like the ones above. A required word of hq means it will only grab Golden Popcorn torrents (only useful for passthepopcorn). The other categories require the source to be Blu-ray and one will reject scene releases.  
 ```
 bluray, blu-ray, blu & ray
 ```
 
 Click on Qualities  
+Configure your Quality Profiles to your preference.  
 [[images/couchpotato/Sizes.png]]  
 I've found that these sizes work well. I've missed some downloads when I used the default values.
 
 Click Downloaders  
 [[images/couchpotato/Downloaders.png]]  
-Click Black hole and browse to your watch couchpotato directory.
+Click Black hole and browse to your watch couchpotato directory. Change Use For to torrent.
 
 Click Renamer and match my settings  
-[[images/couchpotato/Renamer.png]]
-
-Click Metadata and match my settings  
-[[images/couchpotato/Metadata-cp.png]]
+[[images/couchpotato/Renamer.png]]  
+[[images/couchpotato/Rename-Advanced.png]]
 
 ## Conclusion
 Now that everything is configured you can add TV shows to Sonarr and movies to Couchpotato and watch the magic. You can update Sonarr using apt. CouchPotato will notify you in it's interface when it has updates available.  You can keep ruTorrent up to date by running the update-rutorrent script again. If rTorrent releases an update that you want to install, just follow the install sections of this guide again with the new files for xmlrpc, libtorrent and rTorrent.
@@ -518,6 +521,10 @@ There is nothing special required for CouchPotato. Just from your mobile browser
 ### BitTorrent Sync watch folders
 If you haven't heard about <a href="http://www.bittorrent.com/sync" target="_blank">BitTorrent Sync</a> yet, go read about it. It is awesome! It's like Dropbox, but instead of syncing to the cloud first, the folders sync from Peer to Peer. We can set up BitTorrent Sync on our watch directory so that we are able to drop .torrent files into those directories from any device. On iOS for instance, you can download a .torrent file in Safari and then use the Open with... option to place the file in one of the watch folders, depending on the category. Then BitTorrent Sync will sync that file to all the Peers connected to it, includng our Ubuntu server, which means the .torrent file will be downloaded to the correct watch folder and picked up by ruTorrent immediately!
 ```
+sudo adduser --system --home=/var/lib/btsync --group btsync
+
+sudo adduser btsync media
+
 cd ~
 
 wget https://download-cdn.getsync.com/stable/linux-x64/BitTorrent-Sync_x64.tar.gz
@@ -526,25 +533,22 @@ sudo tar xvzf BitTorrent-Sync_x64.tar.gz -C /usr/local/bin/ btsync
 
 rm BitTorrent-Sync_x64.tar.gz
 
-mkdir ~/.config/btsync
-
-btsync --dump-sample-config > ~/.config/btsync/config.json
-
-sudo wget https://raw.github.com/xombiemp/ultimate-torrent-setup/master/btsync.service -P /etc/systemd/system/
+sudo sh -c "btsync --dump-sample-config > /var/lib/btsync/config.json"
 
 ```
-Edit */etc/systemd/system/btsync.service* and change the three occurrences of the following to your user name:
 
->YOURUSER
-
-Edit *~/.config/btsync/config.json*
+Edit */var/lib/btsync/config.json*
 Change the following to what you want:
 >"device_name": "My Sync Device"
 
-Uncomment and change the following to /home/YOURUSER/.config/btsync/
+Uncomment and change the following to /var/lib/btsync/
 >"storage_path" : "/home/user/.sync"
 
 ```
+sudo chown -R btsync:btsync /var/lib/btsync/*
+
+sudo wget https://raw.github.com/xombiemp/ultimate-torrent-setup/master/btsync.service -P /etc/systemd/system/
+
 sudo systemctl enable btsync
 
 sudo service btsync start
@@ -566,3 +570,88 @@ Now you can click the gear cog -> My Devices to add your desktop and any mobile 
 When you download a torrent click the Open in BitTorrent Sync option and then the BitTorrent Sync app will launch.  
 [[images/btsync/OpenIn.png]]  
 Just browse to the correct watch folder, based on the category of torrent, and then it will sync back to your Ubuntu server and be picked up and started immediately by ruTorrent and receive the correct label based on the folder you placed it in.
+
+### Plex Media Server
+In order to view all your media you will want to use a media server. My media server of choice is Plex and we can run Plex Media Server right on our Ubuntu box that contains all our media. There is a script by <a href="https://github.com/mrworf" target="_blank">mrworf</a> that will download and install the latest version of Plex. We will set up that script and use it to install Plex Media Server.
+```
+cd /opt/
+
+sudo git clone https://github.com/mrworf/plexupdate.git
+
+sudo wget https://raw.github.com/xombiemp/ultimate-torrent-setup/master/update-plexmediaserver -P /usr/local/bin/
+
+sudo wget https://raw.github.com/xombiemp/ultimate-torrent-setup/master/plexupdate.conf -P /opt/plexupdate/
+
+```
+Edit */opt/plexupdate/plexupdate.conf*
+Change EMAIL and PASSWORD to your credentials for <a href="http://plex.tv" target="_blank">http://plex.tv</a>. If you don't have credentials yet, then create them now.  
+
+If you don't have a Plex Pass, then edit */usr/local/bin/update-plexmediaserver* and add a -p argument to the command so that it will download the public version. I would suggest purchasing a <a href="https://www.plex.tv/features/plex-pass/" target="_blank">Plex Pass</a>.  
+
+Now you can run the following to install Plex Media Server. Run it again in the future to update to the latest version.
+```
+sudo update-plexmediaserver
+
+```
+
+Browse to http://ubnutu.server.local.ip:32400/web and agree to the ToS.  
+[[images/plex/tos.png]]
+
+Login with your Plex credentials.  
+[[images/plex/login.png]]
+
+Name the server and click Next.  
+[[images/plex/servername.png]]
+
+Click Add Library.  
+[[images/plex/addlibrary.png]]
+
+Click Moves and click Next.  
+[[images/plex/movies.png]]
+
+Browse to your Movies folder. In our example it was /data/Media/Movies  
+[[images/plex/moviespath.png]]
+
+Click Add Library again and select TV Shows.  
+[[images/plex/tvshows]]
+
+Browse to your TV Shows folder. In our example it was /data/Media/TV Shows  
+[[images/plex/tvshowspath.png]]
+
+Click Next and then click Done.  
+[[images/plex/done.png]]
+
+Click the settings button in the top right and click the Server section. Click on the Library tab. Enable Update my library automatically. Enable thumbnail generation when media is added.  
+[[images/plex/library.png]]
+
+Click on Scheduled Tasks and enable all the tasks.  
+[[images/plex/tasks.png]]
+
+Edit any other settings you might want then restart Plex Media Server.
+```
+sudo service plexmediaserver restart
+
+```
+
+Now that Plex Media Server is running you can access your media using one of the <a href="https://www.plex.tv/apps/" target="_blank">Plex clients</a> and stream your media where ever you want! Plex will attempt to use UPnP to automaticall configure your firewall to allow access remotly. If your router/firewall does not support that, you will need to manually open port 32400. Then in the Server settings enable Manually specify public port in the Remote Access settings.
+
+### Domain Name and Dynamic DNS
+To be able to access your resources remotely and secured with an SSL certificate, you will need to set up a domain name. You'll need to purchase a domain name from a registrar and then configure the DNS records to point to your IP address. Most often, with residential ISP accounts, you will have a dynamic IP address that changes often. In order to configure a domain name to point to your IP address you will need to use a dynamic dns service that will update your DNS records whenever your IP address changes. The registrar I chose, Namecheap, is inexpensive and also includes a free dynamic dns service. In this section I'll show you how to purchase your domain name and configure the dynamic dns client to run on the Ubuntu machine.  
+Browse to <a href="https://www.namecheap.com" target="_blank">https://www.namecheap.com</a> and search for a domain name you want in the search box. Once you find a domain you want that is available, continue on to purchase the domain name.  
+Once you have your domain name purchased, login to Namecheap and click on Manage next to your domain name. Click on the Advanced DNS tab and scroll down to the Dynamic DNS section. Enable Dynamic DNS and copy your Dynamic DNS Password.  
+Now we'll install the dynamic DNS client on the Ubuntu machine.  
+```
+sudo apt install -y ddclient
+
+sudo wget https://raw.github.com/xombiemp/ultimate-torrent-setup/master/ddclient.conf -P /etc/
+
+```
+
+Edit */etc/ddclient.conf*
+Change the login and password fields to be your domain name and your Dynamic DNS Password that we got earlier. For more information on this config file, check out this <a href="https://www.namecheap.com/support/knowledgebase/article.aspx/583/11/how-do-i-configure-ddclient" target="_blank">Knowlagebase Article</a>.  
+```
+sudo service ddclient restart
+
+```
+
+The dynamic dns client should be working now and will automatically update your DNS records whenever your IP address changes. Check your DNS records in Namecheap to make sure that it has automatically added a DNS record.
