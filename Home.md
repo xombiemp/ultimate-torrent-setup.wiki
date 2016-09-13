@@ -296,7 +296,7 @@ Add below that:
 
 >umask 0002
 
-Edit */etc/php/7.0/apache2/php.ini* and search for the line that contains date.timezone =.  Set the value for your timezone from [PHP Timezones](http://www.php.net/timezones){:target="_blank"}. Mine looks like:
+Edit */etc/php/7.0/apache2/php.ini* and search for the line that contains date.timezone =.  Set the value for your timezone from <a href="http://www.php.net/timezones" target="_blank">PHP Timezones</a>. Mine looks like:
 
 >date.timezone = America/Denver
 
