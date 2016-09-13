@@ -647,7 +647,7 @@ sudo wget https://raw.github.com/xombiemp/ultimate-torrent-setup/master/ddclient
 
 ```
 
-Edit */etc/ddclient.conf*
+Edit */etc/ddclient.conf*  
 Change the login and password fields to be your domain name and your Dynamic DNS Password that we got earlier. For more information on this config file, check out this <a href="https://www.namecheap.com/support/knowledgebase/article.aspx/583/11/how-do-i-configure-ddclient" target="_blank">Knowlagebase Article</a>.  
 ```
 sudo service ddclient restart
