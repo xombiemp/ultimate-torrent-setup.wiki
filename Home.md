@@ -158,7 +158,7 @@ Look for
 at the bottom and change it to the user that you want to use for Apache web authentication (we haven't created the login yet but we will later). Change any other random options that you want.
 
 ```
-sudo chown -R rtorrent:rtorrent /var/lib/rtorrent/*
+sudo chown -R rtorrent:media /var/lib/rtorrent/*
 
 sudo mv ~/configs/rtorrent.service /etc/systemd/system/
 
