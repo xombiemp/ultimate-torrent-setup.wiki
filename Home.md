@@ -613,7 +613,7 @@ Browse to your Movies folder. In our example it was /data/Media/Movies
 [[images/plex/moviespath.png]]
 
 Click Add Library again and select TV Shows.  
-[[images/plex/tvshows]]
+[[images/plex/tvshows.png]]
 
 Browse to your TV Shows folder. In our example it was /data/Media/TV Shows  
 [[images/plex/tvshowspath.png]]
