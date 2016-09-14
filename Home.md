@@ -570,6 +570,12 @@ sudo wget https://raw.github.com/xombiemp/ultimate-torrent-setup/master/update-p
 
 sudo wget https://raw.github.com/xombiemp/ultimate-torrent-setup/master/plexupdate.conf -P /opt/plexupdate/
 
+sudo chmod +x /usr/local/bin/update-plexmediaserver
+
+sudo mkdir /etc/systemd/system/plexmediaserver.service.d
+
+sudo echo -e "[Service]\nGroup=media\nUMask=0002" | sudo tee /etc/systemd/system/plexmediaserver.service.d/override.conf
+
 ```
 Edit */opt/plexupdate/plexupdate.conf*
 Change EMAIL and PASSWORD to your credentials for <a href="http://plex.tv" target="_blank">http://plex.tv</a>. If you don't have credentials yet, then create them now.  
@@ -579,6 +585,8 @@ If you don't have a Plex Pass, then edit */usr/local/bin/update-plexmediaserver*
 Now you can run the following to install Plex Media Server. Run it again in the future to update to the latest version.
 ```
 sudo update-plexmediaserver
+
+sudo adduser plex media
 
 ```
 
