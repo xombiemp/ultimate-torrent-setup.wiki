@@ -531,6 +531,8 @@ sudo apt update
 
 sudo apt install -y resilio-sync
 
+sudo adduser rslsync media
+
 sudo mkdir /etc/systemd/system/resilio-sync.service.d
 
 sudo echo -e "[Service]\nGroup=media" | sudo tee /etc/systemd/system/resilio-sync.service.d/override.conf
