@@ -629,7 +629,7 @@ sudo service plexmediaserver restart
 
 ```
 
-Now that Plex Media Server is running you can access your media using one of the <a href="https://www.plex.tv/apps/" target="_blank">Plex clients</a> and stream your media where ever you want! Plex will attempt to use UPnP to automaticall configure your firewall to allow access remotly. If your router/firewall does not support that, you will need to manually open port 32400. Then in the Server settings enable Manually specify public port in the Remote Access settings.
+Now that Plex Media Server is running you can access your media using one of the <a href="https://www.plex.tv/apps/" target="_blank">Plex clients</a> and stream your media where ever you want! Plex will attempt to use UPnP to automatically configure your firewall to allow access remotly. If your router/firewall does not support that, you will need to manually open port 32400. Then in the Server settings enable Manually specify public port in the Remote Access settings.
 
 ### Domain Name and Dynamic DNS
 To be able to access your resources remotely and secured with an SSL certificate, you will need to set up a domain name. You'll need to purchase a domain name from a registrar and then configure the DNS records to point to your IP address. Most often, with residential ISP accounts, you will have a dynamic IP address that changes often. In order to configure a domain name to point to your IP address you will need to use a dynamic dns service that will update your DNS records whenever your IP address changes. The registrar I chose, Namecheap, is inexpensive and also includes a free dynamic dns service. In this section I'll show you how to purchase your domain name and configure the dynamic dns client to run on the Ubuntu machine.  
