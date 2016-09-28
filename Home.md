@@ -84,7 +84,7 @@ cd rtorrent
 
 sudo ./autogen.sh
 
-sudo ./configure --with-xmlrpc-c
+sudo ./configure --with-xmlrpc-c=/usr/local/src/xmlrpc-c/xmlrpc-c-config
 
 sudo make
 
