@@ -211,7 +211,7 @@ Set the mkdperm to:
 Edit */var/www/rutorrent/plugins/fileshare/conf.php*
 Set the $downloadpath variable to match the domain you will use to access your site:
 
->$downloadpath = 'http://yourdomain.com/public/share.php';
+>$downloadpath = 'https://yourdomain.com/public/share.php';
 
 Edit */var/www/rutorrent/plugins/unpack/conf.php*
 Set the following variable values:
