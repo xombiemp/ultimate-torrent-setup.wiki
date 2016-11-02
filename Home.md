@@ -203,6 +203,11 @@ The $autowatch_interval variable is how often in seconds it looks in the watch f
 
 >$autowatch_interval = 60;
 
+Edit */var/www/rutorrent/plugins/filemanager/conf.php*
+Set the mkdperm to:
+
+>$fm['mkdperm'] = 775;
+
 Edit */var/www/rutorrent/plugins/fileshare/conf.php*
 Set the $downloadpath variable to match the domain you will use to access your site:
 
