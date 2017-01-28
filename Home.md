@@ -82,6 +82,8 @@ sudo git clone https://github.com/rakshasa/rtorrent.git
 
 cd rtorrent
 
+sudo git reset --hard 10ce6864b81aaf2a7e43e9959940696b47aac2bc
+
 sudo ./autogen.sh
 
 sudo ./configure --with-xmlrpc-c=/usr/local/src/xmlrpc-c/xmlrpc-c-config
