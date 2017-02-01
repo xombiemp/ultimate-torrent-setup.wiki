@@ -109,7 +109,9 @@ sudo mkdir -p /var/lib/rtorrent/session
 
 ```
 
-Create and change directory to where you are going to download all your torrents to. For this guide we are using /data.
+Create and change directory to where you are going to download all your torrents to. For an example, this guide will use /data.  
+On your server, you will probably have a large chunk of storage configured on a certain mount point. The mount point is where you will want to change directories to.  
+It's important to realize that /data is just an example path that this guide uses, therefore, whenever you see /data in this guide be sure to change it to what the path to your storage actually is.
 ```
 sudo mkdir /data
 
@@ -597,7 +599,9 @@ sudo adduser plex media
 
 ```
 
-Browse to http://ubnutu.server.local.ip:32400/web and agree to the ToS.  
+From a computer on the same network as your Ubuntu server, browse to http://ubnutu.server.local.ip:32400/web and agree to the ToS.  
+If your Ubuntu server is on a different network (in the cloud for example), you'll first need to set up an SSH tunnel so that you can access things as if they were local. This is only necessary for the initial setup.  
+Follow the instructions <a href="https://support.plex.tv/hc/en-us/articles/200288586-Installation" target="_blank">here</a> at the bottom of the page where it says "On a Different Network" to set up the ssh tunnel.
 [[images/plex/tos.png]]
 
 Login with your Plex credentials.  
