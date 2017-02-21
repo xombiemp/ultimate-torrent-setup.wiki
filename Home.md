@@ -125,7 +125,7 @@ sudo mkdir -p torrent/{complete/{movie/couchpotato,music,tv/sonarr,game,book,sof
 
 ```
 
-Make your user the owner of these files by executing this on the parent directory:
+Make your user the owner of these folders and set the default permissions by executing these commands:
 ```
 sudo chown -R $USER:media /data/*
 
@@ -133,7 +133,14 @@ sudo chmod -R 775 /data/*
 
 ```
 
-or whatever your path is.
+or whatever your path is.  
+Then run the following to set the group ID and the default group ACLs on the data folders:
+```
+sudo find /data/* -type d -exec chmod g+s {} +
+
+sudo find /data/* -type d -exec setfacl -m default:group::rw {} +
+
+```
 
 #### Make Config Files and Boot Script
 Download the configs repo, which contain the necessary config files you will need.
