@@ -138,7 +138,7 @@ Then run the following to set the group ID and the default group ACLs on the dat
 ```
 sudo find /data/* -type d -exec chmod g+s {} +
 
-sudo find /data/* -type d -exec setfacl -m default:group::rw {} +
+sudo find /data/* -type d -exec setfacl -m default:group::rwX {} +
 
 ```
 
