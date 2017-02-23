@@ -588,6 +588,8 @@ sudo wget https://raw.github.com/xombiemp/ultimate-torrent-setup/master/plexupda
 
 sudo chmod +x /usr/local/bin/update-plexmediaserver
 
+sudo chmod 600 /opt/plexupdate/plexupdate.conf
+
 sudo mkdir /etc/systemd/system/plexmediaserver.service.d
 
 sudo echo -e "[Service]\nGroup=media\nUMask=0002" | sudo tee /etc/systemd/system/plexmediaserver.service.d/override.conf
