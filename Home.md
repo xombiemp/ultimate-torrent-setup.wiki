@@ -3,7 +3,7 @@
 ## Introduction
 
 ### Assumptions
-This guide will help you setup the ultimate automatic torrent downloading solution. You will setup and configure, on Ubuntu server 16.04, rTorrent+ruTorrent, Sonarr, CouchPotato and Apache as a reverse proxy for all these. This guide assumes that you would like to be able to access all these interfaces from anywhere on the Internet (using a login form secured with an SSL certificate) and that you have a domain name you will use. If you don't have a domain name yet see the section called Domain Name and Dynamic DNS at the end of this guide. This guide includes obtaining a free SSL certificate from Let's Encrypt. Your domain name should alredy be set up and pointing to your external ip address which in turn should be forwarding to your Ubuntu box. The following ports need to be open in your firewall and forwarded to your Ubuntu box: 80 and 443 for access to the web interfaces, and 22 if you want ssh access remotely. The port that rTorrent is configured to use needs to be open, in this guide its 49155 by default.
+This guide will help you setup the ultimate automatic torrent downloading solution. You will setup and configure, on Ubuntu server 18.04, rTorrent+ruTorrent, Sonarr, Radarr and Apache as a reverse proxy for all these. This guide assumes that you would like to be able to access all these interfaces from anywhere on the Internet (using a login form secured with an SSL certificate) and that you have a domain name you will use. If you don't have a domain name yet see the section called Domain Name and Dynamic DNS at the end of this guide. This guide includes obtaining a free SSL certificate from Let's Encrypt. Your domain name should alredy be set up and pointing to your external ip address which in turn should be forwarding to your Ubuntu box. The following ports need to be open in your firewall and forwarded to your Ubuntu box: 80 and 443 for access to the web interfaces, and 22 if you want ssh access remotely. The port that rTorrent is configured to use needs to be open, in this guide its 49155 by default.
 
 ### How it Works
 We will be using the ruTorrent plugins autotools, ratio & extratio to accomplish what we want. The way these plugins work is best described by an example:  
@@ -11,9 +11,9 @@ Say you have a directory /torrent for your torrent downloads. What you would do 
 [[images/directories.png]]  
 So if you drop a torrent into /torrent/watch/tv/sonarr, the torrent download is started in /torrent/download/tv/sonarr. Also a label is automatically applied to the torrent based on the directory: in this example our torrent would receive the label tv/sonarr. Once the torrent is finished downloading, a hard link will be created in /torrent/complete/tv/sonarr. A hard link means that a duplicate file is made, but it shares the same data as the original. This is better than copying because it is instant and you don't have to duplicate the data on your hard drive. So now if we just have Sonarr watch the /torrent/complete/tv/sonarr directory it can process the hard linked files and move them to a final TV directory, AND we can continue to seed with the original file in /torrent/download/tv/sonarr with no problems. Even when we delete the file in the download directory, it won't affect the other hard link in the place where Sonarr placed it.  
 We'll also create some Ratio Rules that will seed a torrent of a specific label to a specified ratio and then automatically delete the torrent. So you won't have to monitor your torrents and manually clean them up when they've seeded enough, they will automatically seed to the perfect amount and then delete themselves.  
-The end result will be: you add a show to Sonarr, Sonarr will automatically search for new episodes and download the torrent file as soon as it's available. The torrent will be added and started in rTorrent. As soon as the download is complete, Sonarr will process the hard link of the data by renaming it nicely and placing it in a nice, organized TV Shows folder. Meanwhile rTorrent will still be seeding the original file until it reaches the defined ratio, and then will auto delete the torrent and the original file from the download dir.  100% automated TV downloading! Couchpotato does the same thing for movies.
+The end result will be: you add a show to Sonarr, Sonarr will automatically search for new episodes and download the torrent file as soon as it's available. The torrent will be added and started in rTorrent. As soon as the download is complete, Sonarr will process the hard link of the data by renaming it nicely and placing it in a nice, organized TV Shows folder. Meanwhile rTorrent will still be seeding the original file until it reaches the defined ratio, and then will auto delete the torrent and the original file from the download dir.  100% automated TV downloading! Radarr does the same thing for movies.
 
-## Install rTorrent, ruTorrent, Sonarr, CouchPotato
+## Install rTorrent, ruTorrent, Sonarr, Radarr
 Login as your user then execute these commands one line at a time.
 
 Update Ubuntu
@@ -36,7 +36,7 @@ sudo adduser $USER media
 ### rTorrent
 Install Prereqs
 ```
-sudo apt install -y git subversion build-essential automake libtool libcppunit-dev libcurl4-openssl-dev libsigc++-2.0-dev libncurses5-dev zlib1g-dev libssl-dev zip unzip rar unrar mediainfo ffmpeg apache2 libapache2-mod-php php php-curl php-mbstring php-geoip python python-openssl python-lxml python-letsencrypt-apache
+sudo apt install -y git subversion build-essential automake libtool libcppunit-dev libcurl4-openssl-dev libsigc++-2.0-dev libncurses5-dev zlib1g-dev libssl-dev zip unzip rar unrar mediainfo ffmpeg apache2 libapache2-mod-php php php-curl php-mbstring php-geoip python python-openssl python-lxml python-certbot-apache
 
 ```
 
@@ -44,7 +44,7 @@ Compile xmlrpc
 ```
 cd /usr/local/src
 
-sudo svn checkout http://svn.code.sf.net/p/xmlrpc-c/code/advanced xmlrpc-c
+sudo svn checkout https://svn.code.sf.net/p/xmlrpc-c/code/stable xmlrpc-c
 
 cd xmlrpc-c
 
@@ -82,17 +82,13 @@ sudo git clone https://github.com/rakshasa/rtorrent.git
 
 cd rtorrent
 
-sudo git reset --hard 10ce6864b81aaf2a7e43e9959940696b47aac2bc
-
 sudo ./autogen.sh
 
-sudo ./configure --with-xmlrpc-c=/usr/local/src/xmlrpc-c/xmlrpc-c-config
+sudo ./configure --with-xmlrpc-c
 
 sudo make
 
 sudo make install
-
-sudo ln -s /usr/local/bin/rtorrent /usr/bin/
 
 sudo ldconfig
 
@@ -121,7 +117,7 @@ cd /data
 
 Then execute this command which will create the folder structure I illustrated earlier:
 ```
-sudo mkdir -p torrent/{complete/{movie/couchpotato,music,tv/sonarr,game,book,software,other},download/{movie/couchpotato,music,tv/sonarr,game,book,software,other},watch/{movie/couchpotato,music,tv/sonarr,game,book,software,other}} Media/{Movies,'TV Shows'}
+sudo mkdir -p torrent/{complete/{movie/radarr,music,tv/sonarr,game,book,software,other},download/{movie/radarr,music,tv/sonarr,game,book,software,other},watch/{movie/radarr,music,tv/sonarr,game,book,software,other}} Media/{Movies,'TV Shows'}
 
 ```
 
@@ -205,6 +201,10 @@ Change $topDirectory to the top directory where your torrents are downloaded. In
 
 >$topDirectory = '/data/';
 
+Comment out existing $scgi_port and $scgi_host. Uncomment the ones below and change:
+>$scgi_port = 0;
+>$scgi_host = "unix:///var/lib/rtorrent/rtorrent.sock";
+
 Change:
 
 >$profileMask = 0775;
@@ -254,20 +254,15 @@ Change the values of the 4 occurrences of yourdomain.com to your domain name.
 
 ###### Get SSL cert and enable site
 ```
+sudo letsencrypt certonly --apache --domains yourdomain.com
+
+```
+
+Replace yourdomain.com in the command with your domain name.  
+Enter your email address and agree to the Terms of Service.
+
+```
 sudo a2dissite 000-default.conf
-
-sudo a2ensite default-ssl.conf
-
-sudo service apache2 restart
-
-sudo letsencrypt certonly --apache
-
-```
-
-Enter your email address, agree to the Terms of Service and select your domain.
-
-```
-sudo a2dissite default-ssl.conf
 
 sudo a2ensite apache-portal.conf
 
@@ -312,11 +307,11 @@ Add below that:
 
 >umask 0002
 
-Edit */etc/php/7.0/apache2/php.ini* and search for the line that contains date.timezone =.  Set the value for your timezone from <a href="http://www.php.net/timezones" target="_blank">PHP Timezones</a>. Mine looks like:
+Edit */etc/php/7.2/apache2/php.ini* and search for the line that contains date.timezone =.  Set the value for your timezone from <a href="http://www.php.net/timezones" target="_blank">PHP Timezones</a>. Mine looks like:
 
 >date.timezone = America/Denver
 
-Edit */etc/php/7.0/cli/php.ini* and do the same thing as above.
+Edit */etc/php/7.2/cli/php.ini* and do the same thing as above.
 
 ###### Add Apache user www-data to media group
 ```
@@ -356,23 +351,27 @@ sudo systemctl enable sonarr.service
 
 ```
 
-### CouchPotato
+### Radarr
 
-#### Install CouchPotato, Bootscripts and Configure
+#### Install Radarr, Bootscripts and Configure
 ```
-sudo adduser --system --home=/var/lib/couchpotato --group couchpotato
+sudo adduser --system --home=/var/lib/radarr --group radarr
 
-sudo adduser couchpotato media
+sudo adduser radarr media
 
 cd /opt
 
-sudo git clone https://github.com/RuudBurger/CouchPotatoServer.git
+sudo curl -L -O $( curl -s https://api.github.com/repos/Radarr/Radarr/releases | grep linux.tar.gz | grep browser_download_url | head -1 | cut -d \" -f 4 )
 
-sudo chown -R couchpotato:media /opt/CouchPotatoServer
+sudo tar -xvzf Radarr.develop.*.linux.tar.gz
 
-sudo mv ~/configs/couchpotato.service /etc/systemd/system/
+sudo rm Radarr.develop.*.linux.tar.gz
 
-sudo systemctl enable couchpotato.service
+sudo chown -R radarr:media /opt/Radarr
+
+sudo mv ~/configs/radarr.service /etc/systemd/system/
+
+sudo systemctl enable radarr.service
 
 sudo rm -r ~/configs/
 
@@ -388,11 +387,11 @@ sudo service rtorrent restart
 
 sudo service sonarr start
 
-sudo service couchpotato start
+sudo service radarr start
 
 sudo service sonarr stop
 
-sudo service couchpotato stop
+sudo service radarr stop
 
 ```
 
@@ -400,14 +399,14 @@ Edit */var/lib/sonarr/.config/NzbDrone/config.xml* and change:
 
 >&lt;UrlBase&gt;/sonarr&lt;/UrlBase&gt;
 
-Edit */var/lib/couchpotato/settings.conf* and change:
+Edit */var/lib/radarr/.config/Radarr/config.xml* and change:
 
->url_base = /couchpotato
+>&lt;UrlBase&gt;/radarr&lt;/UrlBase&gt;
 
 ```
 sudo service sonarr start
 
-sudo service couchpotato start
+sudo service radarr start
 
 ```
 
@@ -434,7 +433,7 @@ In Ratio Groups set up a default group and a Sonarr group:
 
 Click ok. Then click on the wrench/screwdriver next to the gear cog and click on Ratio Rules. Set up a rule for Sonarr:  
 [[images/rutorrent/RatioRules.png]]  
-You can setup another Ratio Rule for Couchpotato downloads too, if you want. Alternatively, you could set up ratio rules for each individual tracker by selecting "One of torrent's tracker URLs contain" from the drop down list.
+You can setup another Ratio Rule for Radarr downloads too, if you want. Alternatively, you could set up ratio rules for each individual tracker by selecting "One of torrent's tracker URLs contain" from the drop down list.
 
 Now when you add a torrent you just click on the directory button and choose which category it is. Then it will automatically receive that label and it will download to the proper directory.  
 [[images/rutorrent/AddTorrent.png]]
@@ -462,47 +461,31 @@ Browse to your TV Shows folder. In our example it would be /data/Media/TV Shows/
 [[images/sonarr/SelectFolder.png]]  
 Click the close button.
 
-### CouchPotato
-Now browse to https://yourdomain.com/couchpotato  
-You'll see a Wizard when you first login. Just scroll to the bottom and click the I'm ready to start the awesomeness! button; we'll configure the settings manually.
+### Radarr
+Now browse to https://yourdomain.com/radarr  
+Click on Settings and you'll see the Media Managment tab.  
+[[images/radarr/MediaManagement.png]]  
+Move the switch to Shown next to Advanced Settings. Switch Rename Movies to Yes. Set the renaming formats to the way you want. Mine are set to conform to Plex naming standards. Click the Save button.
 
-Click the gear cog and click settings. Switch the Show advanced option to on.
+Click on the Indexers tab.  
+[[images/radarr/Indexers.png]]  
+Click the plus button to add your desired providers. Configure the provider with the info it asks for, which you will usually find in your respective rss feed url for the tracker. If your tracker does not support search, I would suggest checking out <a href="https://github.com/Jackett/Jackett" target="_blank">Jackett</a>. It is a separate webapp that adds search capabilities to many trackers. I haven't used it personally, but I've heard it works well.
 
-[[images/couchpotato/General-cp.png]]  
-Uncheck Launch the browser when I start.
+Click on the Download Client tab.  
+[[images/radarr/DownloadClient.png]]  
+Click the plus sign and click Torrent Blackhole. For the Torrent Folder browse to your radarr watch directory. In our example it would be /data/torrent/watch/movie/radarr. For the Watch Folder browse to your radarr complete folder. In our example it would be /data/torrent/complete/movie/radarr. Turn Read Only to No.
 
-[[images/couchpotato/General-Advanced.png]]  
-Check Enable debugging. Change Folder CHMOD to 0775. Change File CHMOD to 0664. Uncheck Automatically update when update is available. (This is a personal preference. I like to read what's been update before I apply the update.)
+Click on the General tab.  
+[[images/radarr/General.png]]  
+Turn Open browser on start to No. Change Log Level to Debug.
 
-Click on Searcher.  
-[[images/couchpotato/Searcher.png]]  
-Turn on Always Search. Change the search frequency to what you want. Set First Search to torrents.
-
-[[images/couchpotato/Providers-cp.png]]  
-Disable any providers you don't use. Enable and configure any that you do use.
-
-Click Categories  
-[[images/couchpotato/Categories.png]]  
-You can create categories like the ones above. A required word of hq means it will only grab Golden Popcorn torrents (only useful for passthepopcorn). The other categories require the source to be Blu-ray and one will reject scene releases.  
-```
-bluray, blu-ray, blu & ray
-```
-
-Click on Qualities  
-Configure your Quality Profiles to your preference.  
-[[images/couchpotato/Sizes.png]]  
-I've found that these sizes work well. I've missed some downloads when I used the default values.
-
-Click Downloaders  
-[[images/couchpotato/Downloaders.png]]  
-Click Black hole and browse to your watch couchpotato directory. Change Use For to torrent.
-
-Click Renamer and match my settings  
-[[images/couchpotato/Renamer.png]]  
-[[images/couchpotato/Rename-Advanced.png]]
+Click on Add Movies -> Bulk Import Movies  
+Browse to your Movies folder. In our example it would be /data/Media/Movies/  
+[[images/radarr/SelectFolder.png]]  
+Click the close button.
 
 ## Conclusion
-Now that everything is configured you can add TV shows to Sonarr and movies to Couchpotato and watch the magic. You can update Sonarr using apt. CouchPotato will notify you in it's interface when it has updates available.  You can keep ruTorrent up to date by running the update-rutorrent script again. If rTorrent releases an update that you want to install, just follow the install sections of this guide again with the new files for xmlrpc, libtorrent and rTorrent.
+Now that everything is configured you can add TV shows to Sonarr and movies to Radarr and watch the magic. You can update Sonarr using apt. Radarr will notify you in it's interface when it has updates available.  You can keep ruTorrent up to date by running the update-rutorrent script again. If rTorrent releases an update that you want to install, just follow the install sections of this guide again with the new files for xmlrpc, libtorrent and rTorrent.
 
 Enjoy 100% automated TV and movie downloading!
 
@@ -510,13 +493,10 @@ Enjoy 100% automated TV and movie downloading!
 These are some additional things you can do that make this setup even better.
 
 ### Notifications
-Both Sonarr and CouchPotato have the ability to notify you when they start a download and finish a download. My favorite provider, and the one I use, is <a href="https://pushover.net" target="_blank">Pushover</a>. Pushover supports both iOS and Android and is simply a one time purchase rather than a monthly subscription.
-#### Sonarr
+Both Sonarr and Radarr have the ability to notify you when they start a download and finish a download. My favorite provider, and the one I use, is <a href="https://pushover.net" target="_blank">Pushover</a>. Pushover supports both iOS and Android and is simply a one time purchase rather than a monthly subscription.
+#### Sonarr & Radarr
 Click Settings -> Connect. Check Pushover (or your provider of choice) and configure the settings.  
 [[images/sonarr/Notifications.png]]
-#### CouchPotato
-Click the gear cog -> Settings -> Notifications. Check Pushover (or your provider of choice) and configure the settings.  
-[[images/couchpotato/Notifications.png]]
 
 Now you will receive a notification when ever a show or movie starts and finishes downloading.  
 [[images/pushover.png]]
@@ -527,12 +507,9 @@ Now that everything is setup, you'll probably find yourself wanting to access th
 A mobile plugin was created by <a href="https://github.com/zebraxxl" target="_blank">zebraxxl</a>, but it appears he has abandoned it. I have created a fork of <a href="https://github.com/xombiemp/rutorrentMobile" target="_blank">rutorrentMobile</a> and made a number of enhancements.
 The update-rutorrent script is set to automatically install this plugin so it should already be installed. Now from your mobile browser, browse to https://yourdomain.com/rutorrent and you should see the mobile interface for rutorrent. Add to your mobile home screen to create a web app.  
 [[images/rutorrent/rutorrentMobile.png]]
-#### Sonarr
-Sonarr has a responsive design that is very functional on a mobile device. From your mobile browser, browse to https://yourdomain.com/sonarr and you should see the interface for Sonarr. Add to your mobile home screen to create a web app.  
+#### Sonarr & Radarr
+Sonarr and Radarr have a responsive design that is very functional on a mobile device. From your mobile browser, browse to https://yourdomain.com/sonarr and you should see the interface for Sonarr. Add to your mobile home screen to create a web app. Do the same for Radarr.  
 [[images/sonarr/SonarrMobile.jpg]]
-#### CouchPotato
-There is nothing special required for CouchPotato. Just from your mobile browser, browse to https://yourdomain.com/couchpotato and you should see the mobile interface for CouchPotato. Add to your mobile home screen to create a web app.  
-[[images/couchpotato/couchpotatoMobile.png]]
 
 ### Resilio Sync watch folders
 <a href="https://getsync.com" target="_blank">Resilio Sync</a> is like Dropbox, but instead of syncing to the cloud first, the folders sync from Peer to Peer. We can set up Resilio Sync on our watch directory so that we are able to drop .torrent files into those directories from any device. On iOS for instance, you can download a .torrent file in Safari and then use the Open with... option to place the file in one of the watch folders, depending on the category. Then Resilio Sync will sync that file to all the Peers connected to it, includng our Ubuntu server, which means the .torrent file will be downloaded to the correct watch folder and picked up by ruTorrent immediately!
@@ -555,14 +532,17 @@ sudo echo -e "[Service]\nGroup=media" | sudo tee /etc/systemd/system/resilio-syn
 
 sudo systemctl enable resilio-sync.service
 
-sudo systemctl start resilio-sync.service
+sudo service resilio-sync restart
 
 ```
 
 Now browse to https://yourdomain.com/rslsync  
-Fill in a username and click Create Identity.
+Fill in a username only and click Continue.
 
-Click the Add Folder button:  
+Fill in a name, agree to the terms and click the Get started button.  
+[[images/btsync/Agree.png]]
+
+Click the + button and Standard Folder button:  
 [[images/btsync/addFolder.png]]  
 Browse to your watch directory. In our example it is /data/torrent/watch/. Then click the Open button.
 
@@ -584,20 +564,13 @@ sudo git clone https://github.com/mrworf/plexupdate.git
 
 sudo wget https://raw.github.com/xombiemp/ultimate-torrent-setup/master/update-plexmediaserver -P /usr/local/bin/
 
-sudo wget https://raw.github.com/xombiemp/ultimate-torrent-setup/master/plexupdate.conf -P /opt/plexupdate/
-
 sudo chmod +x /usr/local/bin/update-plexmediaserver
-
-sudo chmod 600 /opt/plexupdate/plexupdate.conf
 
 sudo mkdir /etc/systemd/system/plexmediaserver.service.d
 
 sudo echo -e "[Service]\nGroup=media\nUMask=0002" | sudo tee /etc/systemd/system/plexmediaserver.service.d/override.conf
 
 ```
-Edit */opt/plexupdate/plexupdate.conf*
-Change EMAIL and PASSWORD to your credentials for <a href="http://plex.tv" target="_blank">http://plex.tv</a>. If you don't have credentials yet, then create them now.  
-
 If you don't have a Plex Pass, then edit */usr/local/bin/update-plexmediaserver* and add a -p argument to the command so that it will download the public version. I would suggest purchasing a <a href="https://www.plex.tv/features/plex-pass/" target="_blank">Plex Pass</a>.  
 
 Now you can run the following to install Plex Media Server. Run it again in the future to update to the latest version.
@@ -606,14 +579,13 @@ sudo update-plexmediaserver
 
 sudo adduser plex media
 
+sudo service plexmediaserver restart
+
 ```
 
-From a computer on the same network as your Ubuntu server, browse to http://ubnutu.server.local.ip:32400/web and agree to the ToS.  
+From a computer on the same network as your Ubuntu server, browse to http://ubnutu.server.local.ip:32400/web and login with your Plex credentials.  
 If your Ubuntu server is on a different network (in the cloud for example), you'll first need to set up an SSH tunnel so that you can access things as if they were local. This is only necessary for the initial setup.  
 Follow the instructions <a href="https://support.plex.tv/hc/en-us/articles/200288586-Installation" target="_blank">here</a> at the bottom of the page where it says "On a Different Network" to set up the ssh tunnel.
-[[images/plex/tos.png]]
-
-Login with your Plex credentials.  
 [[images/plex/login.png]]
 
 Name the server and click Next.  
@@ -637,7 +609,7 @@ Browse to your TV Shows folder. In our example it was /data/Media/TV Shows
 Click Next and then click Done.  
 [[images/plex/done.png]]
 
-Click the settings button in the top right and click the Server section. Click on the Library tab. Enable Update my library automatically. Enable thumbnail generation when media is added.  
+Click the settings button in the top right and click the Server section. Click on the Library tab and click the Show Advanced button. Enable Update my library automatically. Enable thumbnail generation when media is added.  
 [[images/plex/library.png]]
 
 Click on Scheduled Tasks and enable all the tasks.  
