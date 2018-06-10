@@ -202,7 +202,7 @@ Change $topDirectory to the top directory where your torrents are downloaded. In
 >$topDirectory = '/data/';
 
 Comment out existing $scgi_port and $scgi_host. Uncomment the ones below and change:
->$scgi_port = 0;
+>$scgi_port = 0;  
 >$scgi_host = "unix:///var/lib/rtorrent/rtorrent.sock";
 
 Change:
