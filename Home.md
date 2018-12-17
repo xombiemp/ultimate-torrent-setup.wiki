@@ -36,7 +36,7 @@ sudo adduser $USER media
 ### rTorrent
 Install Prereqs
 ```
-sudo apt install -y git subversion build-essential automake libtool libcppunit-dev libcurl4-openssl-dev libsigc++-2.0-dev libncurses5-dev zlib1g-dev libssl-dev zip unzip rar unrar mediainfo ffmpeg apache2 libapache2-mod-php php php-curl php-mbstring php-geoip python python-openssl python-lxml python-certbot-apache
+sudo apt install -y git build-essential automake libtool libcppunit-dev libcurl4-openssl-dev libsigc++-2.0-dev libncurses5-dev zlib1g-dev libssl-dev zip unzip rar unrar mediainfo ffmpeg apache2 libapache2-mod-php php php-curl php-mbstring php-geoip python python-openssl python-lxml python-certbot-apache
 
 ```
 
@@ -180,22 +180,23 @@ sudo systemctl enable rtorrent.service
 ### ruTorrent
 
 #### Install ruTorrent
-The script update-rutorrent will install ruTorrent and any plugins you want automatically. Then whenever you run it again it will update ruTorrent and any plugins that have updates.
+The script update-rutorrent will install ruTorrent and plugins automatically. Then whenever you run it again it will update ruTorrent and plugins that have updates.
 ```
 sudo mv ~/configs/update-rutorrent /usr/local/bin/
 
-```
-
-Edit */usr/local/bin/update-rutorrent* and change the webroot_path if it is different for you (probably not).
-Edit the plugins variable to include or exclude any plugins that you want. You can leave it as it is to use the plugins that I use. The ones you have to keep are autotools, ratio, extratio and throttle.
-Once all the edits are made to the script, run it to install ruTorrent and your plugins:
-
-```
 sudo update-rutorrent
 
 ```
 
 #### Edit ruTorrent configs
+```
+sudo mv ~/configs/plugins.ini -o /var/www/rutorrent/conf/plugins.ini
+
+```
+
+Edit */var/www/rutorrent/conf/plugins.ini*  
+Edit to disable the plugins you don't want to use. You can leave it as it is to use the plugins that I use. The ones you have to keep are autotools, ratio, extratio and throttle.
+
 Edit */var/www/rutorrent/conf/config.php*
 Change:
 
