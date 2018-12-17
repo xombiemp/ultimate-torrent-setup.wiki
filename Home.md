@@ -90,6 +90,8 @@ sudo make
 
 sudo make install
 
+sudo ln -s /usr/local/bin/rtorrent /usr/bin/
+
 sudo ldconfig
 
 sudo adduser --system --home=/var/lib/rtorrent --group rtorrent
@@ -99,9 +101,11 @@ sudo adduser rtorrent media
 ```
 
 #### Make Directories
-Create the config directory for rTorrent
+Create the config and session directories for rTorrent
 ```
 sudo mkdir -p /var/lib/rtorrent/session
+
+sudo mkdir -p /etc/rtorrent
 
 ```
 
@@ -149,11 +153,11 @@ sudo git clone https://github.com/xombiemp/ultimate-torrent-setup.git configs
 
 Make rTorrent config file:
 ```
-sudo mv ~/configs/rtorrent.rc /var/lib/rtorrent/
+sudo mv ~/configs/rtorrent.rc /etc/rtorrent/
 
 ```
 
-Edit */var/lib/rtorrent/rtorrent.rc* and look for where it says 
+Edit */etc/rtorrent/rtorrent.rc* and look for where it says 
 
 >/CHANGE/THIS/PATH 
 
