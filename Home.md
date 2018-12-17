@@ -164,7 +164,7 @@ Edit */etc/rtorrent/rtorrent.rc* and look for where it says
 for the directory path and edit the path for your setup. In our example, the directory path is the download directory we created previously, /data/torrent/download.
 Look for 
 
->APACHE_WEBAUTH_USER 
+>HTPASSWD_WEBAUTH_USER 
 
 at the bottom and change it to the user that you want to use for Apache web authentication (we haven't created the login yet but we will later). Change any other random options that you want.
 
@@ -296,11 +296,11 @@ sudo ln -s /var/www/rutorrent/plugins/fileshare/share.php /var/www/public/
 
 ###### Create password for Apache authentication
 ```
-sudo htpasswd -c /etc/apache2/passwd APACHE_WEBAUTH_USER
+sudo htpasswd -c /etc/apache2/passwd HTPASSWD_WEBAUTH_USER
 
 ```
 
-Replace APACHE_WEBAUTH_USER in the command with the same username as you put in the bottom of rtorrent.rc.
+Replace HTPASSWD_WEBAUTH_USER in the command with the same username as you put in the bottom of rtorrent.rc.
 
 ###### Configure some Apache and PHP default values
 Edit */etc/apache2/envvars* and change:
