@@ -59,8 +59,8 @@ yay --editmenu --save
 yay -S caddy
 
 ```
-When prompted to Edit the PKGBUILD file select A to edit all. Uncomment the following lines and save to continue:
->http.jwt
+When prompted to view diffs select N for None. When prompted to Edit the PKGBUILD file select A to edit all. Uncomment the following lines and save to continue:
+>http.jwt  
 >http.login
 
 #### Make Directories
@@ -105,12 +105,12 @@ sudo find /data/* -type d -exec setfacl -m default:group::rwX {} +
 
 #### Configure PHP and Caddy
 ###### Edit php configs
-Edit */etc/php/php.ini* and search for the line that contains date.timezone =.  Set the value for your timezone from <a href="http://www.php.net/timezones" target="_blank">PHP Timezones</a>. Mine looks like:
+Edit */etc/php/php.ini* and search for the line that contains date.timezone =. Set the value for your timezone from <a href="http://www.php.net/timezones" target="_blank">PHP Timezones</a>. Mine looks like:
 
 >date.timezone = America/Denver
 
 Edit */etc/php/php-fpm.d/www.conf* and change group and listen.group to:
->group = media
+>group = media  
 >listen.group = media
 
 Search for env\[PATH\] and uncomment the line by deleting the semicolon:
@@ -204,6 +204,8 @@ Edit */usr/local/bin/update-rutorrent* and change:
 >webserver_service="caddy.service"
 
 ```
+sudo chmod +x /usr/local/bin/update-rutorrent
+
 sudo update-rutorrent
 
 ```
@@ -238,7 +240,7 @@ Edit */var/www/rutorrent/plugins/filemanager/conf.php*
 Set the mkdperm to:
 >$fm['mkdperm'] = 775;
 ```
-sudo chmod 755 /var/www/rutorrent/plugins/filemanager/scripts/*
+sudo chmod +x /var/www/rutorrent/plugins/filemanager/scripts/*
 
 ```
 
@@ -312,7 +314,7 @@ sudo systemctl start radarr.service
 ### ruTorrent
 First browse to https://yourdomain.com/rutorrent  
 You will be presented with the login window:  
-[[images/rutorrent/Login.png]]  
+[[images/caddy-login.png]]  
 Login with the username and password you created earlier.
 
 Click on the gear cog to enter the settings.  
@@ -419,7 +421,7 @@ sudo systemctl edit rslsync.service
 
 ```
 Add this to the file and save:
->[Service]
+>[Service]  
 >UMask=0002
 
 ```
