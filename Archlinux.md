@@ -514,7 +514,7 @@ Click on Scheduled Tasks and enable all the tasks.
 
 Edit any other settings you might want then restart Plex Media Server.
 ```
-sudo service plexmediaserver restart
+sudo systemctl restart plexmediaserver.service
 
 ```
 
@@ -524,7 +524,7 @@ Now that Plex Media Server is running you can access your media using one of the
 To be able to access your resources remotely and secured with an SSL certificate, you will need to set up a domain name. You'll need to purchase a domain name from a registrar and then configure the DNS records to point to your IP address. Most often, with residential ISP accounts, you will have a dynamic IP address that changes often. In order to configure a domain name to point to your IP address you will need to use a dynamic dns service that will update your DNS records whenever your IP address changes. The registrar I chose, Namecheap, is inexpensive and also includes a free dynamic dns service. In this section I'll show you how to purchase your domain name and configure the dynamic dns client to run on the Archlinux machine.  
 Browse to <a href="https://www.namecheap.com" target="_blank">https://www.namecheap.com</a> and search for a domain name you want in the search box. Once you find a domain you want that is available, continue on to purchase the domain name.  
 Once you have your domain name purchased, follow the instructions <a href="https://www.namecheap.com/support/knowledgebase/article.aspx/595/11/how-do-i-enable-dynamic-dns-for-a-domain" target="_blank">here</a> to enable Dynamic DNS on your account and get your Dynamic DNS Password. Then follow the instructions <a href="https://www.namecheap.com/support/knowledgebase/article.aspx/43/11/how-do-i-set-up-a-host-for-dynamic-dns" target="_blank">here</a> to create the host record that will be updated dynamically.  
-Now we'll install the dynamic DNS client on the Archlinux machine. Just accept all the defaults for the ddclient installation.  
+Now we'll install the dynamic DNS client on the Archlinux machine.  
 ```
 yay -S ddclient
 
