@@ -341,7 +341,12 @@ Now when you add a torrent you just click on the directory button and choose whi
 Now browse to https://yourdomain.com/sonarr  
 Click on Settings and you'll see the Media Managment tab.  
 [[images/sonarr/MediaManagement.png]]  
-Move the switch to Shown next to Advanced Settings. Switch Rename Episodes to Yes. Set the renaming formats to the way you want. Mine are set to conform to Plex naming standards. Click the Save button.
+Move the switch to Shown next to Advanced Settings. Switch Rename Episodes to Yes. Set the renaming formats to the way you want. Mine are set to conform to Plex naming standards.  
+[[images/sonarr/Folders.png]]  
+Enable Delete empty folders and Ignore Deleted Episodes.  
+[[images/sonarr/Permissions.png]]  
+Change the File chmod mask to 0664 and the Folder chmod mask t0 0775 and the chown Group to media.  
+Click the Save button.
 
 Click on the Indexers tab.  
 [[images/sonarr/Indexers.png]]  
@@ -364,15 +369,31 @@ Click the close button.
 Now browse to https://yourdomain.com/radarr  
 Click on Settings and you'll see the Media Managment tab.  
 [[images/radarr/MediaManagement.png]]  
-Move the switch to Shown next to Advanced Settings. Switch Rename Movies to Yes. Set the renaming formats to the way you want. Mine are set to conform to Plex naming standards. Click the Save button.
+Move the switch to Shown next to Advanced Settings. Switch Rename Movies to Yes. Set the renaming formats to the way you want. Mine are set to conform to Plex naming standards.  
+[[images/radarr/FilePermissions.png]]  
+Enable Ignore Deleted Movies. Set File chmod mask to 0664 and Folder chmod mask to 0775 and chown Group to media.  
+Click the Save button.
 
 Click on the Indexers tab.  
 [[images/radarr/Indexers.png]]  
-Click the plus button to add your desired providers. Configure the provider with the info it asks for, which you will usually find in your respective rss feed url for the tracker. If your tracker does not support search, I would suggest checking out <a href="https://github.com/Jackett/Jackett" target="_blank">Jackett</a>. It is a separate webapp that adds search capabilities to many trackers. I haven't used it personally, but I've heard it works well.
+Click the plus button to add your desired providers. Configure the provider with the info it asks for, which you will usually find in your respective rss feed url for the tracker. (Required Flags is optional. My setting makes it so it will only download approved torrents form PTP.) If your tracker does not support search, I would suggest checking out <a href="https://github.com/Jackett/Jackett" target="_blank">Jackett</a>. It is a separate webapp that adds search capabilities to many trackers. I haven't used it personally, but I've heard it works well.
 
 Click on the Download Client tab.  
 [[images/radarr/DownloadClient.png]]  
 Click the plus sign and click Torrent Blackhole. For the Torrent Folder browse to your radarr watch directory. In our example it would be /data/torrent/watch/movie/radarr. For the Watch Folder browse to your radarr complete folder. In our example it would be /data/torrent/complete/movie/radarr. Turn Read Only to No.
+
+(Optional) Click on the Custom Formats tab.  
+Custom formats are a very powerful advanced feature. You can use them to fine tune how you search for releases. This example is for PTP.  
+[[images/radarr/NotScene.png]]  
+Click the plus button and click Custom. These settings match any release that is not labeled Scene by PTP.  
+[[images/radarr/GoldenPopcorn.png]]  
+Add another Custom format. These settings match Golden Popcorn releases from PTP.
+
+(Optional cont.) Click on the Profiles tab.  
+Click on the Profile you plan to use.  
+[[images/radarr/ProfileCutoff.png]]  
+[[images/radarr/ProfileCustomFormats.png]]  
+Set a Custom Format Cutoff and set the order of the Custom Formats (higher in the list is more preferred). This example creates a profile that will download a scene release if it's the only release available, will upgrade to a non-scene release if/when it becomes available, and will upgrade to the Golden Popcorn release if/when it becomes available.
 
 Click on the General tab.  
 [[images/radarr/General.png]]  
@@ -381,10 +402,10 @@ Turn Open browser on start to No. Change Log Level to Debug.
 Click on Add Movies -> Bulk Import Movies  
 Browse to your Movies folder. In our example it would be /data/Media/Movies/  
 [[images/radarr/SelectFolder.png]]  
-Click the close button.
+Click Ok then click the green check mark.
 
 ## Conclusion
-Now that everything is configured you can add TV shows to Sonarr and movies to Radarr and watch the magic. You can update Sonarr using apt. Radarr will notify you in it's interface when it has updates available.  You can keep ruTorrent up to date by running the update-rutorrent script again. If rTorrent releases an update that you want to install, just follow the install sections of this guide again with the new files for xmlrpc, libtorrent and rTorrent.
+Now that everything is configured you can add TV shows to Sonarr and movies to Radarr and watch the magic. You can update rTorrent, Sonarr, Radarr and Caddy using yay. You can keep ruTorrent up to date by running the update-rutorrent script again.
 
 Enjoy 100% automated TV and movie downloading!
 
@@ -411,7 +432,7 @@ Sonarr and Radarr have a responsive design that is very functional on a mobile d
 [[images/sonarr/SonarrMobile.jpg]]
 
 ### Resilio Sync watch folders
-<a href="https://getsync.com" target="_blank">Resilio Sync</a> is like Dropbox, but instead of syncing to the cloud first, the folders sync from Peer to Peer. We can set up Resilio Sync on our watch directory so that we are able to drop .torrent files into those directories from any device. On iOS for instance, you can download a .torrent file in Safari and then use the Open with... option to place the file in one of the watch folders, depending on the category. Then Resilio Sync will sync that file to all the Peers connected to it, includng our Ubuntu server, which means the .torrent file will be downloaded to the correct watch folder and picked up by ruTorrent immediately!
+<a href="https://getsync.com" target="_blank">Resilio Sync</a> is like Dropbox, but instead of syncing to the cloud first, the folders sync from Peer to Peer. We can set up Resilio Sync on our watch directory so that we are able to drop .torrent files into those directories from any device. On iOS for instance, you can download a .torrent file in Safari and then use the Open with... option to place the file in one of the watch folders, depending on the category. Then Resilio Sync will sync that file to all the Peers connected to it, includng our Archlinux server, which means the .torrent file will be downloaded to the correct watch folder and picked up by ruTorrent immediately!
 ```
 yay -S rslsync
 
@@ -446,10 +467,10 @@ Configure it how you want. This is how I have mine configured.
 Now you can click the Share button and use the Key to add your Desktop client or the QR code to add the mobile client.  
 When you download a torrent click the Open in > Copy to Sync option and then the Sync app will launch.  
 [[images/btsync/OpenIn.png]]  
-Just browse to the correct watch folder, based on the category of torrent, and then it will sync back to your Ubuntu server and be picked up and started immediately by ruTorrent and receive the correct label based on the folder you placed it in.
+Just browse to the correct watch folder, based on the category of torrent, and then it will sync back to your Archlinux server and be picked up and started immediately by ruTorrent and receive the correct label based on the folder you placed it in.
 
 ### Plex Media Server
-In order to view all your media you will want to use a media server. My media server of choice is Plex and we can run Plex Media Server right on our Ubuntu box that contains all our media. There is a script by <a href="https://github.com/mrworf" target="_blank">mrworf</a> that will download and install the latest version of Plex. We will set up that script and use it to install Plex Media Server.
+In order to view all your media you will want to use a media server. My media server of choice is Plex and we can run Plex Media Server right on our Archlinux box that contains all our media.
 ```
 yay -S plex-media-server-plexpass
 
@@ -459,8 +480,8 @@ sudo systemctl enable --now plexmediaserver.service
 
 ```
 
-From a computer on the same network as your Ubuntu server, browse to http://ubnutu.server.local.ip:32400/web and login with your Plex credentials.  
-If your Ubuntu server is on a different network (in the cloud for example), you'll first need to set up an SSH tunnel so that you can access things as if they were local. This is only necessary for the initial setup.  
+From a computer on the same network as your Archlinux server, browse to http://archlinux.server.local.ip:32400/web and login with your Plex credentials.  
+If your Archlinux server is on a different network (in the cloud for example), you'll first need to set up an SSH tunnel so that you can access things as if they were local. This is only necessary for the initial setup.  
 Follow the instructions <a href="https://support.plex.tv/hc/en-us/articles/200288586-Installation" target="_blank">here</a> at the bottom of the page where it says "On a Different Network" to set up the ssh tunnel.
 [[images/plex/login.png]]
 
@@ -500,18 +521,18 @@ sudo service plexmediaserver restart
 Now that Plex Media Server is running you can access your media using one of the <a href="https://www.plex.tv/apps/" target="_blank">Plex clients</a> and stream your media where ever you want! Plex will attempt to use UPnP to automatically configure your firewall to allow access remotly. If your router/firewall does not support that, you will need to manually open port 32400. Then in the Server settings enable Manually specify public port in the Remote Access settings.
 
 ### Domain Name and Dynamic DNS
-To be able to access your resources remotely and secured with an SSL certificate, you will need to set up a domain name. You'll need to purchase a domain name from a registrar and then configure the DNS records to point to your IP address. Most often, with residential ISP accounts, you will have a dynamic IP address that changes often. In order to configure a domain name to point to your IP address you will need to use a dynamic dns service that will update your DNS records whenever your IP address changes. The registrar I chose, Namecheap, is inexpensive and also includes a free dynamic dns service. In this section I'll show you how to purchase your domain name and configure the dynamic dns client to run on the Ubuntu machine.  
+To be able to access your resources remotely and secured with an SSL certificate, you will need to set up a domain name. You'll need to purchase a domain name from a registrar and then configure the DNS records to point to your IP address. Most often, with residential ISP accounts, you will have a dynamic IP address that changes often. In order to configure a domain name to point to your IP address you will need to use a dynamic dns service that will update your DNS records whenever your IP address changes. The registrar I chose, Namecheap, is inexpensive and also includes a free dynamic dns service. In this section I'll show you how to purchase your domain name and configure the dynamic dns client to run on the Archlinux machine.  
 Browse to <a href="https://www.namecheap.com" target="_blank">https://www.namecheap.com</a> and search for a domain name you want in the search box. Once you find a domain you want that is available, continue on to purchase the domain name.  
 Once you have your domain name purchased, follow the instructions <a href="https://www.namecheap.com/support/knowledgebase/article.aspx/595/11/how-do-i-enable-dynamic-dns-for-a-domain" target="_blank">here</a> to enable Dynamic DNS on your account and get your Dynamic DNS Password. Then follow the instructions <a href="https://www.namecheap.com/support/knowledgebase/article.aspx/43/11/how-do-i-set-up-a-host-for-dynamic-dns" target="_blank">here</a> to create the host record that will be updated dynamically.  
-Now we'll install the dynamic DNS client on the Ubuntu machine. Just accept all the defaults for the ddclient installation.  
+Now we'll install the dynamic DNS client on the Archlinux machine. Just accept all the defaults for the ddclient installation.  
 ```
 yay -S ddclient
 
-sudo curl https://raw.githubusercontent.com/xombiemp/ultimate-torrent-setup/master/ddclient.conf -o /etc/ddclient.conf
+sudo curl https://raw.githubusercontent.com/xombiemp/ultimate-torrent-setup/master/ddclient.conf -o /etc/ddclient/ddclient.conf
 
 ```
 
-Edit */etc/ddclient.conf*  
+Edit */etc/ddclient/ddclient.conf*  
 Change the login and password fields to be your domain name and your Dynamic DNS Password that we got earlier. For more information on this config file, check out this <a href="https://www.namecheap.com/support/knowledgebase/article.aspx/583/11/how-do-i-configure-ddclient" target="_blank">Knowlagebase Article</a>.  
 ```
 sudo systemctl enable --now ddclient.service
