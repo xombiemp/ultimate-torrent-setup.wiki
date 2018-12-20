@@ -520,6 +520,54 @@ sudo systemctl restart plexmediaserver.service
 
 Now that Plex Media Server is running you can access your media using one of the <a href="https://www.plex.tv/apps/" target="_blank">Plex clients</a> and stream your media where ever you want! Plex will attempt to use UPnP to automatically configure your firewall to allow access remotly. If your router/firewall does not support that, you will need to manually open port 32400. Then in the Server settings enable Manually specify public port in the Remote Access settings.
 
+### Tautulli
+Tautulli is a 3rd party application that you can run alongside your Plex Media Server to monitor activity and track various statistics. Most importantly, these statistics include what has been watched, who watched it, when and where they watched it, and how it was watched. You can also use it for notifications for recently added items to Plex libraries and start of playback, etc.
+```
+yay -S tautulli
+
+sudo systemctl enable --now tautulli.service
+
+sudo systemctl stop tautulli.service
+
+```
+Edit */var/lib/tautulli/config.ini* and change:
+>http_root = /tautulli
+```
+sudo systemctl start tautulli.service
+
+```
+
+Now browse to https://yourdomain.com/tuatulli  
+Click Next to start the wizard.  
+Login to your Plex account and click Next.  
+
+[[images/tautulli/PlexMediaServer.png]]  
+Select your Plex instance on it's local IP Address and Click Verify. Then click Next.
+
+[[images/tautulli/Finish.png]]  
+Click Next through the other prompts and finally click Finish.
+
+Click on the gear cogs in the top right to enter settings. Click the Show Advanced button and then click on the Web Interface menu.  
+[[images/tautulli/WebInterface.png]]  
+Uncheck Launch Browser on Startup and check Enable HTTP Proxy. Click the Save button. (don't restart if it ask you to)
+
+Click on the Plex Media Server Menu.  
+[[images/tautulli/PlexMediaServerSettings.png]]  
+In the Logs Folder box paste in */var/lib/plex/Plex Media Server/Logs/*. Check Monitor Plex Updates and choose your Update Channel and choose Linux - Fedora 64-bit for the Release. Check Monitor Plex Remote Access.
+
+Click on the Notifications & Newsletter menu.  
+[[images/tautulli/Notifications.png]]  
+Check Group Notifications by Season or Album and Group Notifications by TV Show or Artist.
+
+Click the Notification Agents menu and click Add new notification agent.  
+[[images/tautulli/NotificationAgent.png]]  
+Configure your Pushover (or other provider) settings. Then click the Triggers tab.  
+[[images/tautulli/Triggers.png]]  
+Check the boxes for the events you want notifications for. I check Playback Start, Buffer Warning, User Concurrent Streams, Recently Added, Plex Update Available, Tautulli Update Available.  
+Click the Test Notifications tab.  
+[[images/tautulli/TestNotifications.png]]  
+Click the Test button and confirm that you receive the test notification and then click Save.
+
 ### Domain Name and Dynamic DNS
 To be able to access your resources remotely and secured with an SSL certificate, you will need to set up a domain name. You'll need to purchase a domain name from a registrar and then configure the DNS records to point to your IP address. Most often, with residential ISP accounts, you will have a dynamic IP address that changes often. In order to configure a domain name to point to your IP address you will need to use a dynamic dns service that will update your DNS records whenever your IP address changes. The registrar I chose, Namecheap, is inexpensive and also includes a free dynamic dns service. In this section I'll show you how to purchase your domain name and configure the dynamic dns client to run on the Archlinux machine.  
 Browse to <a href="https://www.namecheap.com" target="_blank">https://www.namecheap.com</a> and search for a domain name you want in the search box. Once you find a domain you want that is available, continue on to purchase the domain name.  
