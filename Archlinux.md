@@ -15,7 +15,7 @@ Say you have a directory /torrent for your torrent downloads. What you would do 
 [[images/directories.png]]  
 So if you drop a torrent into /torrent/watch/tv/sonarr, the torrent download is started in /torrent/download/tv/sonarr. Also a label is automatically applied to the torrent based on the directory: in this example our torrent would receive the label tv/sonarr. Once the torrent is finished downloading, a hard link will be created in /torrent/complete/tv/sonarr. A hard link means that a duplicate file is made, but it shares the same data as the original. This is better than copying because it is instant and you don't have to duplicate the data on your hard drive. So now if we just have Sonarr watch the /torrent/complete/tv/sonarr directory it can process the hard linked files and move them to a final TV directory, AND we can continue to seed with the original file in /torrent/download/tv/sonarr with no problems. Even when we delete the file in the download directory, it won't affect the other hard link in the place where Sonarr placed it.  
 We'll also create some Ratio Rules that will seed a torrent of a specific label to a specified ratio and then automatically delete the torrent. So you won't have to monitor your torrents and manually clean them up when they've seeded enough, they will automatically seed to the perfect amount and then delete themselves.  
-The end result will be: you add a show to Sonarr, Sonarr will automatically search for new episodes and download the torrent file as soon as it's available. The torrent will be added and started in rTorrent. As soon as the download is complete, Sonarr will process the hard link of the data by renaming it nicely and placing it in a nice, organized TV Shows folder. Meanwhile rTorrent will still be seeding the original file until it reaches the defined ratio, and then will auto delete the torrent and the original file from the download dir.  100% automated TV downloading! Radarr does the same thing for movies.
+The end result will be: you add a show to Sonarr, Sonarr will automatically search for new episodes and download the torrent file as soon as it's available. The torrent will be added and started in rTorrent. As soon as the download is complete, Sonarr will process the hard link of the data by renaming it nicely and placing it in a nice, organized TV Shows folder. Meanwhile rTorrent will still be seeding the original file until it reaches the defined ratio, and then will auto delete the torrent and the original file from the download dir.  100% automated TV downloading! Radarr does the same thing for movies. Lidarr does the same thing for music.
 
 ## Install rTorrent, ruTorrent, Sonarr, Radarr
 Login as your user then execute these commands one line at a time.
@@ -82,7 +82,7 @@ cd /data
 
 Then execute this command which will create the folder structure I illustrated earlier:
 ```
-sudo mkdir -p torrent/{complete/{movie/radarr,music,tv/sonarr,game,book,software,other},download/{movie/radarr,music,tv/sonarr,game,book,software,other},watch/{movie/radarr,music,tv/sonarr,game,book,software,other}} Media/{Movies,'TV Shows'}
+sudo mkdir -p torrent/{complete/{movie/radarr,music/lidarr,tv/sonarr,game,book,software,other},download/{movie/radarr,music/lidarr,tv/sonarr,game,book,software,other},watch/{movie/radarr,music/lidarr,tv/sonarr,game,book,software,other}} Media/{Movies,'TV Shows',Music}
 
 ```
 
@@ -146,7 +146,10 @@ sudo curl https://raw.githubusercontent.com/xombiemp/ultimate-torrent-setup/mast
 ```
 
 Edit */etc/caddy/caddy.conf* and change this to your actual domain name.
->yourdomain.com {
+>yourdomain.com { 
+
+And change this to your actual email address.
+>youremailaddress@gmail.com
 
 ```
 sudo systemctl enable --now caddy.service
@@ -309,6 +312,26 @@ sudo systemctl start radarr.service
 
 ```
 
+### Lidarr
+
+#### Install Lidarr Configure
+```
+yay -S lidarr
+
+sudo usermod -aG media lidarr
+
+sudo systemctl enable --now lidarr.service
+
+sudo systemctl stop lidarr.service
+
+```
+Edit */var/lib/lidarr/config.xml* and change:
+>&lt;UrlBase&gt;/lidarr&lt;/UrlBase&gt;
+```
+sudo systemctl start lidarr.service
+
+```
+
 ## Configure the GUI Settings
 
 ### ruTorrent
@@ -318,7 +341,10 @@ You will be presented with the login window:
 Login with the username and password you created earlier.
 
 Click on the gear cog to enter the settings.  
-In Autotools enable all the options and browse to your complete and watch directories. Also, be sure to select Hard Link for the operation type:  
+In Autotools enable all the options and browse to your complete and watch directories. Also, be sure to select Hard Link for the operation type. Enter the following in the Automove filter box:  
+```
+/^(?!tv\/sonarr$|movie\/radarr$|music\/lidarr$).*$/
+```
 [[images/rutorrent/Autotools.png]]
 
 In History I only check Deletion. This is nice because Sonarr could download a torrent, seed it to 2.0, and delete it all while you are sleeping. So the History plugin will let you see a record of when it was deleted and what your ratio was, just for your sanity:  
@@ -354,7 +380,7 @@ Click the plus button to add your desired providers. Configure the provider with
 
 Click on the Download Client tab.  
 [[images/sonarr/DownloadClient.png]]  
-Click the plus sign and click Torrent Blackhole. For the Torrent Folder browse to your sonarr watch directory. In our example it would be /data/torrent/watch/tv/sonarr. For the Watch Folder browse to your sonarr complete folder. In our example it would be /data/torrent/complete/tv/sonarr. Turn Read Only to No.
+Click the plus sign and click rTorrent. Use these settings. In our example the Directory value would be /data/torrent/download/tv/sonarr.
 
 Click on the General tab.  
 [[images/sonarr/General.png]]  
@@ -380,7 +406,7 @@ Click the plus button to add your desired providers. Configure the provider with
 
 Click on the Download Client tab.  
 [[images/radarr/DownloadClient.png]]  
-Click the plus sign and click Torrent Blackhole. For the Torrent Folder browse to your radarr watch directory. In our example it would be /data/torrent/watch/movie/radarr. For the Watch Folder browse to your radarr complete folder. In our example it would be /data/torrent/complete/movie/radarr. Turn Read Only to No.
+Click the plus sign and click rTorrent. Use these settings. In our example the Directory value would be /data/torrent/download/movie/radarr.
 
 (Optional) Click on the Custom Formats tab.  
 Custom formats are a very powerful advanced feature. You can use them to fine tune how you search for releases. This example is for PTP.  
@@ -404,6 +430,36 @@ Browse to your Movies folder. In our example it would be /data/Media/Movies/
 [[images/radarr/SelectFolder.png]]  
 Click Ok then click the green check mark.
 
+### Lidarr
+Now browse to https://yourdomain.com/lidarr  
+Click on Settings and click the Media Managment tab.  
+[[images/lidarr/TrackNaming.png]]  
+Check Rename Tracks. Set the renaming formats to the way you want.  
+[[images/lidarr/Folders.png]]  
+Check Delete empty folders.  
+[[images/lidarr/FileManagment.png]]  
+Check Ignore Deleted Tracks.
+[[images/lidarr/Permissions.png]]
+Set File chmod mask to 0664 and Folder chmod mask to 0775 and chown Group to media.  
+Click the Save Changes button.
+
+Click on the Indexers tab.  
+[[images/lidarr/Indexer.png]]  
+Click the plus button to add your desired providers. Configure the provider with the info it asks for, which you will usually find in your respective rss feed url for the tracker. If your tracker does not support search, I would suggest checking out <a href="https://github.com/Jackett/Jackett" target="_blank">Jackett</a>. It is a separate webapp that adds search capabilities to many trackers. I haven't used it personally, but I've heard it works well.
+
+Click on the Download Clients tab.  
+[[images/lidarr/DownloadClient.png]]  
+Click the plus sign and click rTorrent. Use these settings. In our example the Directory value would be /data/torrent/download/music/lidarr.
+
+Click on the General tab.  
+[[images/lidarr/General.png]]  
+Uncheck Open browser on start. Change Log Level to Debug.
+
+Click on Artist -> Import Existing Artist(s) and click Start Import  
+Browse to your Music folder. In our example it would be /data/Media/Music/  
+[[images/lidarr/Import.png]]  
+Click Ok.
+
 ## Conclusion
 Now that everything is configured you can add TV shows to Sonarr and movies to Radarr and watch the magic. You can update rTorrent, Sonarr, Radarr and Caddy using yay. You can keep ruTorrent up to date by running the update-rutorrent script again.
 
@@ -413,8 +469,8 @@ Enjoy 100% automated TV and movie downloading!
 These are some additional things you can do that make this setup even better.
 
 ### Notifications
-Both Sonarr and Radarr have the ability to notify you when they start a download and finish a download. My favorite provider, and the one I use, is <a href="https://pushover.net" target="_blank">Pushover</a>. Pushover supports both iOS and Android and is simply a one time purchase rather than a monthly subscription.
-#### Sonarr & Radarr
+Sonarr, Radarr and Lidarr have the ability to notify you when they start a download and finish a download. My favorite provider, and the one I use, is <a href="https://pushover.net" target="_blank">Pushover</a>. Pushover supports both iOS and Android and is simply a one time purchase rather than a monthly subscription.
+#### Sonarr & Radarr & Lidarr
 Click Settings -> Connect. Check Pushover (or your provider of choice) and configure the settings.  
 [[images/sonarr/Notifications.png]]
 
@@ -427,8 +483,8 @@ Now that everything is setup, you'll probably find yourself wanting to access th
 A mobile plugin was created by <a href="https://github.com/zebraxxl" target="_blank">zebraxxl</a>, but it appears he has abandoned it. I have created a fork of <a href="https://github.com/xombiemp/rutorrentMobile" target="_blank">rutorrentMobile</a> and made a number of enhancements.
 The update-rutorrent script is set to automatically install this plugin so it should already be installed. Now from your mobile browser, browse to https://yourdomain.com/rutorrent and you should see the mobile interface for rutorrent. Add to your mobile home screen to create a web app.  
 [[images/rutorrent/rutorrentMobile.png]]
-#### Sonarr & Radarr
-Sonarr and Radarr have a responsive design that is very functional on a mobile device. From your mobile browser, browse to https://yourdomain.com/sonarr and you should see the interface for Sonarr. Add to your mobile home screen to create a web app. Do the same for Radarr.  
+#### Sonarr & Radarr & Lidarr
+Sonarr, Radarr and Lidarr have a responsive design that is very functional on a mobile device. From your mobile browser, browse to https://yourdomain.com/sonarr and you should see the interface for Sonarr. Add to your mobile home screen to create a web app. Do the same for Radarr and Lidarr.  
 [[images/sonarr/SonarrMobile.jpg]]
 
 ### Resilio Sync watch folders
@@ -443,6 +499,7 @@ sudo systemctl edit rslsync.service
 ```
 Add this to the file and save:
 >[Service]  
+>Group=media  
 >UMask=0002
 
 ```
