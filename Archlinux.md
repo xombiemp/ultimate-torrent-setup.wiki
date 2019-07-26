@@ -38,19 +38,19 @@ sudo usermod -aG media $USER
 ### rTorrent & ruTorrent
 Install yay package manager and Prereqs
 ```
-sudo pacman -S git
+sudo pacman -S --noconfirm git
 
 git clone https://aur.archlinux.org/yay.git
 
 cd yay
 
-makepkg -si
+makepkg -si --noconfirm
 
 cd ~
 
 sudo rm -r yay
 
-yay -S zip unzip rar mediainfo ffmpeg php-fpm php-geoip rtorrent
+yay -S --noconfirm zip unzip rar mediainfo ffmpeg php-fpm php-geoip rtorrent
 
 yay --editor vim --save
 
@@ -276,7 +276,7 @@ sudo systemctl restart rtorrent.service
 
 #### Install Sonarr and Configure
 ```
-yay -S sonarr
+yay -S --noconfirm sonarr
 
 sudo usermod -aG media sonarr
 
@@ -296,7 +296,7 @@ sudo systemctl start sonarr.service
 
 #### Install Radarr Configure
 ```
-yay -S radarr
+yay -S --noconfirm radarr
 
 sudo usermod -aG media radarr
 
@@ -316,7 +316,7 @@ sudo systemctl start radarr.service
 
 #### Install Lidarr Configure
 ```
-yay -S lidarr
+yay -S --noconfirm lidarr
 
 sudo usermod -aG media lidarr
 
@@ -490,7 +490,7 @@ Sonarr, Radarr and Lidarr have a responsive design that is very functional on a 
 ### Resilio Sync watch folders
 <a href="https://getsync.com" target="_blank">Resilio Sync</a> is like Dropbox, but instead of syncing to the cloud first, the folders sync from Peer to Peer. We can set up Resilio Sync on our watch directory so that we are able to drop .torrent files into those directories from any device. On iOS for instance, you can download a .torrent file in Safari and then use the Open with... option to place the file in one of the watch folders, depending on the category. Then Resilio Sync will sync that file to all the Peers connected to it, includng our Archlinux server, which means the .torrent file will be downloaded to the correct watch folder and picked up by ruTorrent immediately!
 ```
-yay -S rslsync
+yay -S --noconfirm rslsync
 
 sudo usermod -aG media rslsync
 
@@ -529,7 +529,7 @@ Just browse to the correct watch folder, based on the category of torrent, and t
 ### Plex Media Server
 In order to view all your media you will want to use a media server. My media server of choice is Plex and we can run Plex Media Server right on our Archlinux box that contains all our media.
 ```
-yay -S plex-media-server-plexpass
+yay -S --noconfirm plex-media-server-plexpass
 
 sudo usermod -aG media plex
 
@@ -580,7 +580,7 @@ Now that Plex Media Server is running you can access your media using one of the
 ### Tautulli
 Tautulli is a 3rd party application that you can run alongside your Plex Media Server to monitor activity and track various statistics. Most importantly, these statistics include what has been watched, who watched it, when and where they watched it, and how it was watched. You can also use it for notifications for recently added items to Plex libraries and start of playback, etc.
 ```
-yay -S tautulli
+yay -S --noconfirm tautulli
 
 sudo systemctl enable --now tautulli.service
 
@@ -631,7 +631,7 @@ Browse to <a href="https://www.namecheap.com" target="_blank">https://www.namech
 Once you have your domain name purchased, follow the instructions <a href="https://www.namecheap.com/support/knowledgebase/article.aspx/595/11/how-do-i-enable-dynamic-dns-for-a-domain" target="_blank">here</a> to enable Dynamic DNS on your account and get your Dynamic DNS Password. Then follow the instructions <a href="https://www.namecheap.com/support/knowledgebase/article.aspx/43/11/how-do-i-set-up-a-host-for-dynamic-dns" target="_blank">here</a> to create the host record that will be updated dynamically.  
 Now we'll install the dynamic DNS client on the Archlinux machine.  
 ```
-yay -S ddclient
+yay -S --noconfirm ddclient
 
 sudo curl https://raw.githubusercontent.com/xombiemp/ultimate-torrent-setup/master/ddclient.conf -o /etc/ddclient/ddclient.conf
 
