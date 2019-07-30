@@ -3,17 +3,18 @@
 ## Introduction
 
 ### Assumptions
-This guide will help you setup the ultimate automatic torrent downloading solution. You will setup and configure, on Ubuntu server 18.04, rTorrent+ruTorrent, Sonarr, Radarr and Apache as a reverse proxy for all these. This guide assumes that you would like to be able to access all these interfaces from anywhere on the Internet (using a login form secured with an SSL certificate) and that you have a domain name you will use. If you don't have a domain name yet see the section called Domain Name and Dynamic DNS at the end of this guide. This guide includes obtaining a free SSL certificate from Let's Encrypt. Your domain name should alredy be set up and pointing to your external ip address which in turn should be forwarding to your Ubuntu box. The following ports need to be open in your firewall and forwarded to your Ubuntu box: 80 and 443 for access to the web interfaces, and 22 if you want ssh access remotely. The port that rTorrent is configured to use needs to be open, in this guide its 49155 by default.
+This guide will help you setup the ultimate automatic torrent downloading solution. You will setup and configure, on Ubuntu server 18.04, rTorrent+ruTorrent, Sonarr, Radarr, Lidarr and Caddy as a reverse proxy for all these. This guide assumes that you would like to be able to access all these interfaces from anywhere on the Internet (using a login form secured with an SSL certificate) and that you have a domain name you will use. If you don't have a domain name yet see the section called Domain Name and Dynamic DNS at the end of this guide. Your domain name should alredy be set up and pointing to your external ip address which in turn should be forwarding to your Ubuntu box. The following ports need to be open in your firewall and forwarded to your Ubuntu box: 80 and 443 for access to the web interfaces, and 22 if you want ssh access remotely. The port that rTorrent is configured to use needs to be open, in this guide its 49155 by default.
 
 ### How it Works
-We will be using the ruTorrent plugins autotools, ratio & extratio to accomplish what we want. The way these plugins work is best described by an example:  
+We will configure Sonarr, Radarr and Lidarr to use the rTorrent xmlrpc interface so they can add torrents directly. When the downloads finish, they will create a hard link to a final TV directory, AND we can continue to seed with the original file in the download directory with no problems. Even when we delete the file in the download directory, it won't affect the other hard link in the place where Sonarr placed it.  
+We'll also create some Ratio Rules that will seed a torrent of a specific tracker to a specified ratio and then automatically delete the torrent. So you won't have to monitor your torrents and manually clean them up when they've seeded enough, they will automatically seed to the perfect amount and then delete themselves.  
+The end result will be: you add a show to Sonarr, Sonarr will automatically search for new episodes and add it to rTorrent. The torrent will be downloaded in rTorrent and as soon as the download is complete, Sonarr will create a hard link of the file, rename it and place it in a nice, organized TV Shows folder. Meanwhile rTorrent will still be seeding the original file until it reaches the defined ratio, and then will auto delete the torrent and the original file from the download dir.  100% automated TV downloading! Radarr does the same thing for movies. Lidarr does the same thing for music.  
+You will probably want to download other torrents outside of Sonarr, Radarr and Lidarr. We will use the ruTorrent plugins autotools, ratio & extratio to accomplish what we want. The way these plugins work is best described by an example:  
 Say you have a directory /torrent for your torrent downloads. What you would do is create three sub dirs in that directory called watch, download and complete. Inside these directories will contain a mirrored directory structure for the different categories of torrents you download. So your structure might look like this:  
 [[images/directories.png]]  
-So if you drop a torrent into /torrent/watch/tv/sonarr, the torrent download is started in /torrent/download/tv/sonarr. Also a label is automatically applied to the torrent based on the directory: in this example our torrent would receive the label tv/sonarr. Once the torrent is finished downloading, a hard link will be created in /torrent/complete/tv/sonarr. A hard link means that a duplicate file is made, but it shares the same data as the original. This is better than copying because it is instant and you don't have to duplicate the data on your hard drive. So now if we just have Sonarr watch the /torrent/complete/tv/sonarr directory it can process the hard linked files and move them to a final TV directory, AND we can continue to seed with the original file in /torrent/download/tv/sonarr with no problems. Even when we delete the file in the download directory, it won't affect the other hard link in the place where Sonarr placed it.  
-We'll also create some Ratio Rules that will seed a torrent of a specific label to a specified ratio and then automatically delete the torrent. So you won't have to monitor your torrents and manually clean them up when they've seeded enough, they will automatically seed to the perfect amount and then delete themselves.  
-The end result will be: you add a show to Sonarr, Sonarr will automatically search for new episodes and download the torrent file as soon as it's available. The torrent will be added and started in rTorrent. As soon as the download is complete, Sonarr will process the hard link of the data by renaming it nicely and placing it in a nice, organized TV Shows folder. Meanwhile rTorrent will still be seeding the original file until it reaches the defined ratio, and then will auto delete the torrent and the original file from the download dir.  100% automated TV downloading! Radarr does the same thing for movies.
+So if you drop a torrent into /torrent/watch/tv, the torrent download is started in /torrent/download/tv. Also a label is automatically applied to the torrent based on the directory: in this example our torrent would receive the label tv. Once the torrent is finished downloading, a hard link will be created in /torrent/complete/tv. A hard link means that a duplicate file is made, but it shares the same data as the original. This is better than copying because it is instant and you don't have to duplicate the data on your hard drive. You can use the watch folders for other torrents you might download manually.  
 
-## Install rTorrent, ruTorrent, Sonarr, Radarr
+## Install rTorrent, ruTorrent, Sonarr, Radarr, Lidarr
 Login as your user then execute these commands one line at a time.
 
 Update Ubuntu
@@ -36,7 +37,7 @@ sudo adduser $USER media
 ### rTorrent
 Install Prereqs
 ```
-sudo apt install -y git build-essential automake libtool libcppunit-dev libcurl4-openssl-dev libsigc++-2.0-dev libncurses5-dev zlib1g-dev libssl-dev zip unzip rar unrar mediainfo ffmpeg apache2 libapache2-mod-php php php-curl php-mbstring php-geoip python python-openssl python-lxml python-certbot-apache
+sudo apt install -y git build-essential automake libtool libcppunit-dev libcurl4-openssl-dev libsigc++-2.0-dev libncurses5-dev zlib1g-dev libssl-dev libchromaprint-tools zip unzip rar unrar mediainfo ffmpeg php-fpm php-geoip php-curl php-mbstring python python-setuptools
 
 ```
 
@@ -44,9 +45,13 @@ Compile xmlrpc
 ```
 cd /usr/local/src
 
-sudo svn checkout https://svn.code.sf.net/p/xmlrpc-c/code/stable xmlrpc-c
+sudo curl -LOJ https://sourceforge.net/projects/xmlrpc-c/files/latest/download
 
-cd xmlrpc-c
+sudo tar --no-same-owner -xzvf xmlrpc-c-*.tgz
+
+sudo find . -type d -exec chmod a+rx {} \;
+
+cd xmlrpc-c-*/
 
 sudo ./configure
 
@@ -60,9 +65,11 @@ Compile libtorrent
 ```
 cd /usr/local/src
 
-sudo git clone https://github.com/rakshasa/libtorrent.git
+sudo curl -LOJ https://github.com/rakshasa/rtorrent/releases/download/v0.9.8/libtorrent-0.13.8.tar.gz
 
-cd libtorrent
+sudo tar -xzvf libtorrent-*.tar.gz
+
+cd libtorrent-*/
 
 sudo ./autogen.sh
 
@@ -78,9 +85,11 @@ Compile rTorrent
 ```
 cd /usr/local/src
 
-sudo git clone https://github.com/rakshasa/rtorrent.git
+sudo curl -LOJ https://github.com/rakshasa/rtorrent/releases/download/v0.9.8/rtorrent-0.9.8.tar.gz
 
-cd rtorrent
+sudo tar -xzvf rtorrent-*.tar.gz
+
+cd rtorrent-*/
 
 sudo ./autogen.sh
 
@@ -100,12 +109,28 @@ sudo adduser rtorrent media
 
 ```
 
-#### Make Directories
-Create the config and session directories for rTorrent
+Install Caddy
 ```
-sudo mkdir -p /var/lib/rtorrent/session
+sudo curl https://getcaddy.com | bash -s personal http.jwt,http.login
 
-sudo mkdir -p /etc/rtorrent
+sudo chown root:root /usr/local/bin/caddy
+
+sudo setcap 'cap_net_bind_service=+ep' /usr/local/bin/caddy
+
+sudo mkdir /etc/caddy
+
+sudo mkdir /var/lib/caddy
+
+sudo chown www-data:www-data /var/lib/caddy/
+
+sudo chmod 750 /var/lib/caddy/
+
+```
+
+#### Make Directories
+Create the webserver root for Caddy
+```
+sudo mkdir -p /var/www/public
 
 ```
 
@@ -121,7 +146,7 @@ cd /data
 
 Then execute this command which will create the folder structure I illustrated earlier:
 ```
-sudo mkdir -p torrent/{complete/{movie/radarr,music,tv/sonarr,game,book,software,other},download/{movie/radarr,music,tv/sonarr,game,book,software,other},watch/{movie/radarr,music,tv/sonarr,game,book,software,other}} Media/{Movies,'TV Shows'}
+sudo mkdir -p torrent/{complete/{movie/radarr,music/lidarr,tv/sonarr,game,book,software,other},download/{movie/radarr,music/lidarr,tv/sonarr,game,book,software,other},watch/{movie/radarr,music/lidarr,tv/sonarr,game,book,software,other}} Media/{Movies,'TV Shows',Music}
 
 ```
 
@@ -142,18 +167,81 @@ sudo find /data/* -type d -exec setfacl -m default:group::rwX {} +
 
 ```
 
-#### Make Config Files and Boot Script
-Download the configs repo, which contain the necessary config files you will need.
-```
-cd ~
+#### Configure PHP and Caddy
+###### Edit php configs
+Edit */etc/php/7.2/fpm/php.ini* and search for the line that contains date.timezone =. Set the value for your timezone from <a href="http://www.php.net/timezones" target="_blank">PHP Timezones</a>. Mine looks like:
 
-sudo git clone https://github.com/xombiemp/ultimate-torrent-setup.git configs
+>date.timezone = America/Denver
+
+Edit */etc/php/7.2/cli/php.ini* and do the same thing as above.
+
+Edit */etc/php/7.2/fpm/pool.d/www.conf* and change group and listen.group to:
+>group = media  
+>listen.group = media
+
+Search for env\[PATH\] and uncomment the line by deleting the semicolon:
+>env[PATH] = /usr/local/bin:/usr/bin:/bin
+
+###### Add www-data user to media group
+```
+sudo adduser www-data media
+
+```
+###### Create password for htpasswd authentication
+These will be the credentials Caddy uses to authenticate you. It uses the username you are currently logged in as and a password you choose.
+```
+read -s -p "Enter Password:" password
+
+echo -n "$USER:" | sudo tee /etc/caddy/passwd && openssl passwd -apr1 $password | sudo tee -a /etc/caddy/passwd
+
+sudo chown www-data:www-data /etc/caddy/passwd
+
+sudo chmod 600 /etc/caddy/passwd
 
 ```
 
-Make rTorrent config file:
+###### Get Caddy config and enable the service
 ```
-sudo mv ~/configs/rtorrent.rc /etc/rtorrent/
+sudo curl https://raw.githubusercontent.com/xombiemp/ultimate-torrent-setup/master/caddy.conf -o /etc/caddy/caddy.conf
+
+```
+
+Edit */etc/caddy/caddy.conf* and change this to your actual domain name.
+>yourdomain.com { 
+
+And change this to your actual email address.
+>youremailaddress@gmail.com
+
+And change the two instances of /var/run/php-fpm/php-fpm.sock to
+>/run/php/php7.2-fpm.sock
+
+```
+sudo curl https://raw.githubusercontent.com/xombiemp/ultimate-torrent-setup/master/caddy.service -o /etc/systemd/system/caddy.service
+
+```
+
+Edit */etc/systemd/system/caddy.service* and change this to your actual domain name.
+>yourdomain.com
+
+```
+sudo service php7.2-fpm restart
+
+sudo systemctl enable --now caddy.service
+
+```
+
+#### Configure rTorrent
+Create rtorrent user and directories
+```
+sudo mkdir -p /var/lib/rtorrent/session
+
+sudo mkdir -p /etc/rtorrent
+
+```
+
+Get rTorrent config file:
+```
+sudo curl https://raw.githubusercontent.com/xombiemp/ultimate-torrent-setup/master/rtorrent.rc -o /etc/rtorrent/rtorrent.rc
 
 ```
 
@@ -166,14 +254,14 @@ Look for
 
 >HTPASSWD_WEBAUTH_USER 
 
-at the bottom and change it to the user that you want to use for Apache web authentication (we haven't created the login yet but we will later). Change any other random options that you want.
+at the bottom and change it to the user you created credentials for earlier (user your logged in as by default). Change any other random options that you want.
 
 ```
 sudo chown -R rtorrent:media /var/lib/rtorrent/*
 
-sudo mv ~/configs/rtorrent.service /etc/systemd/system/
+sudo curl https://raw.githubusercontent.com/xombiemp/ultimate-torrent-setup/master/rtorrent.service -o /etc/systemd/system/rtorrent.service
 
-sudo systemctl enable rtorrent.service
+sudo systemctl enable --now rtorrent.service
 
 ```
 
@@ -182,7 +270,9 @@ sudo systemctl enable rtorrent.service
 #### Install ruTorrent
 The script update-rutorrent will install ruTorrent and plugins automatically. Then whenever you run it again it will update ruTorrent and plugins that have updates.
 ```
-sudo mv ~/configs/update-rutorrent /usr/local/bin/
+sudo curl https://raw.githubusercontent.com/xombiemp/ultimate-torrent-setup/master/update-rutorrent -o /usr/local/bin/update-rutorrent
+
+sudo chmod +x /usr/local/bin/update-rutorrent
 
 sudo update-rutorrent
 
@@ -190,20 +280,17 @@ sudo update-rutorrent
 
 #### Edit ruTorrent configs
 ```
-sudo mv ~/configs/plugins.ini -o /var/www/rutorrent/conf/plugins.ini
+sudo curl https://raw.githubusercontent.com/xombiemp/ultimate-torrent-setup/master/plugins.ini -o /var/www/rutorrent/conf/plugins.ini
 
 ```
-
 Edit */var/www/rutorrent/conf/plugins.ini*  
 Edit to disable the plugins you don't want to use. You can leave it as it is to use the plugins that I use. The ones you have to keep are autotools, ratio, extratio and throttle.
 
-Edit */var/www/rutorrent/conf/config.php*
+Edit */var/www/rutorrent/conf/config.php*  
 Change:
-
 >$saveUploadedTorrents = false;
 
 Change $topDirectory to the top directory where your torrents are downloaded. In our example:
-
 >$topDirectory = '/data/';
 
 Comment out existing $scgi_port and $scgi_host. Uncomment the ones below and change:
@@ -211,122 +298,42 @@ Comment out existing $scgi_port and $scgi_host. Uncomment the ones below and cha
 >$scgi_host = "unix:///var/lib/rtorrent/rtorrent.sock";
 
 Change:
-
 >$profileMask = 0775;
 
 Edit */var/www/rutorrent/plugins/autotools/conf.php*
 The $autowatch_interval variable is how often in seconds it looks in the watch folders for new torrent files. I changed mine to:
-
 >$autowatch_interval = 60;
 
 Edit */var/www/rutorrent/plugins/filemanager/conf.php*
 Set the mkdperm to:
-
 >$fm['mkdperm'] = 775;
+```
+sudo chmod +x /var/www/rutorrent/plugins/filemanager/scripts/*
+
+```
 
 Edit */var/www/rutorrent/plugins/fileshare/conf.php*
 Set the $downloadpath variable to match the domain you will use to access your site:
-
 >$downloadpath = 'https://yourdomain.com/public/share.php';
-
-Edit */var/www/rutorrent/plugins/unpack/conf.php*
-Set the following variable values:
-
->$deleteAutoArchives = true;  
->$unpackToTemp = true;
-
-#### Configure Apache
-
-###### Enable necessary modules
 ```
-sudo a2enmod rewrite request headers proxy_http auth_form session_cookie session_crypto ssl
-
-```
-
-###### Make Apache config file
-```
-sudo mv ~/configs/apache-portal.conf /etc/apache2/sites-available/
-
-```
-
-Edit */etc/apache2/sites-available/apache-portal.conf* and find all five instances of
-
->SessionCryptoPassphrase CHANGEME
-
-and change CHANGEME to the same unique passphrase of your choosing. You won't need to use it, it's just for encrypting the session cookie.  
-
-Change the values of the 4 occurrences of yourdomain.com to your domain name.
-
-###### Get SSL cert and enable site
-```
-sudo letsencrypt certonly --apache --domains yourdomain.com
-
-```
-
-Replace yourdomain.com in the command with your domain name.  
-Enter your email address and agree to the Terms of Service.
-
-```
-sudo a2dissite 000-default.conf
-
-sudo a2ensite apache-portal.conf
-
-```
-
-###### Enable automatic certificate renewal
-```
-sudo mv ~/configs/letsencrypt.service /etc/systemd/system/
-
-sudo mv ~/configs/letsencrypt.timer /etc/systemd/system/
-
-sudo systemctl enable letsencrypt.timer
-
-sudo systemctl start letsencrypt.timer
-
-```
-
-###### Setup default site files
-```
-sudo mv ~/configs/site/* /var/www/
-
-sudo mkdir /var/www/public
-
 sudo ln -s /var/www/rutorrent/plugins/fileshare/share.php /var/www/public/
 
 ```
 
-###### Create password for Apache authentication
+Edit */var/www/rutorrent/plugins/unpack/conf.php*
+Set the following variable values:
+>$deleteAutoArchives = true;  
+>$unpackToTemp = true;
+
+Set permissions on share directory
 ```
-sudo htpasswd -c /etc/apache2/passwd HTPASSWD_WEBAUTH_USER
-
-```
-
-Replace HTPASSWD_WEBAUTH_USER in the command with the same username as you put in the bottom of rtorrent.rc.
-
-###### Configure some Apache and PHP default values
-Edit */etc/apache2/envvars* and change:
-
->export APACHE_RUN_GROUP=media
-
-Add below that:
-
->umask 0002
-
-Edit */etc/php/7.2/apache2/php.ini* and search for the line that contains date.timezone =.  Set the value for your timezone from <a href="http://www.php.net/timezones" target="_blank">PHP Timezones</a>. Mine looks like:
-
->date.timezone = America/Denver
-
-Edit */etc/php/7.2/cli/php.ini* and do the same thing as above.
-
-###### Add Apache user www-data to media group
-```
-sudo adduser www-data media
-
-sudo chgrp -R media /var/www/rutorrent/share/*
+sudo chown -R www-data:media /var/www/rutorrent/share/*
 
 sudo find /var/www/rutorrent/share/* -type d -exec chmod 775 {} \;
 
 sudo find /var/www/rutorrent/share/* -type f -exec chmod 664 {} \;
+
+sudo service rtorrent restart
 
 ```
 
@@ -340,7 +347,7 @@ sudo adduser sonarr media
 
 cd ~
 
-sudo apt-key adv --keyserver keyserver.ubuntu.com --recv-keys FDA5DFFC
+sudo apt-key adv --keyserver keyserver.ubuntu.com --recv-keys 0xA236C58F409091A18ACA53CBEBFF6B99D9B78493
 
 sudo echo "deb http://apt.sonarr.tv/ master main" | sudo tee /etc/apt/sources.list.d/sonarr.list
 
@@ -350,9 +357,18 @@ sudo apt install -y nzbdrone
 
 sudo chown -R sonarr:media /opt/NzbDrone
 
-sudo mv ~/configs/sonarr.service /etc/systemd/system/
+sudo curl https://raw.githubusercontent.com/xombiemp/ultimate-torrent-setup/master/sonarr.service -o /etc/systemd/system/sonarr.service
 
-sudo systemctl enable sonarr.service
+sudo systemctl enable --now sonarr.service
+
+sudo service sonarr stop
+
+```
+Edit */var/lib/sonarr/.config/NzbDrone/config.xml* and change:
+
+>&lt;UrlBase&gt;/sonarr&lt;/UrlBase&gt;
+```
+sudo service sonarr start
 
 ```
 
@@ -374,44 +390,51 @@ sudo rm Radarr.develop.*.linux.tar.gz
 
 sudo chown -R radarr:media /opt/Radarr
 
-sudo mv ~/configs/radarr.service /etc/systemd/system/
+sudo curl https://raw.githubusercontent.com/xombiemp/ultimate-torrent-setup/master/radarr.service -o /etc/systemd/system/radarr.service
 
-sudo systemctl enable radarr.service
-
-sudo rm -r ~/configs/
-
-```
-
-### Finish up
-```
-cd ~
-
-sudo service apache2 restart
-
-sudo service rtorrent restart
-
-sudo service sonarr start
-
-sudo service radarr start
-
-sudo service sonarr stop
+sudo systemctl enable --now radarr.service
 
 sudo service radarr stop
 
 ```
-
-Edit */var/lib/sonarr/.config/NzbDrone/config.xml* and change:
-
->&lt;UrlBase&gt;/sonarr&lt;/UrlBase&gt;
-
 Edit */var/lib/radarr/.config/Radarr/config.xml* and change:
 
 >&lt;UrlBase&gt;/radarr&lt;/UrlBase&gt;
+```
+sudo service radarr start
 
 ```
-sudo service sonarr start
 
-sudo service radarr start
+### Lidarr
+
+#### Install Lidarr, Bootscripts and Configure
+```
+sudo adduser --system --home=/var/lib/lidarr --group lidarr
+
+sudo adduser lidarr media
+
+cd /opt
+
+sudo curl -L -O $( curl -s https://api.github.com/repos/lidarr/Lidarr/releases | grep linux.tar.gz | grep browser_download_url | head -1 | cut -d \" -f 4 )
+
+sudo tar --no-same-permissions -xvzf Lidarr.develop.*.linux.tar.gz
+
+sudo rm Lidarr.develop.*.linux.tar.gz
+
+sudo chown -R lidarr:media /opt/Lidarr
+
+sudo curl https://raw.githubusercontent.com/xombiemp/ultimate-torrent-setup/master/lidarr.service -o /etc/systemd/system/lidarr.service
+
+sudo systemctl enable --now lidarr.service
+
+sudo service lidarr stop
+
+```
+Edit */var/lib/lidarr/.config/Lidarr/config.xml* and change:
+
+>&lt;UrlBase&gt;/lidarr&lt;/UrlBase&gt;
+```
+sudo service lidarr start
 
 ```
 
@@ -420,11 +443,14 @@ sudo service radarr start
 ### ruTorrent
 First browse to https://yourdomain.com/rutorrent  
 You will be presented with the login window:  
-[[images/rutorrent/Login.png]]  
+[[images/caddy-login.png]]  
 Login with the username and password you created earlier.
 
 Click on the gear cog to enter the settings.  
-In Autotools enable all the options and browse to your complete and watch directories. Also, be sure to select Hard Link for the operation type:  
+In Autotools enable all the options and browse to your complete and watch directories. Also, be sure to select Hard Link for the operation type. Enter the following in the Automove filter box:  
+```
+/^(?!tv\/sonarr$|movie\/radarr$|music\/lidarr$).*$/
+```
 [[images/rutorrent/Autotools.png]]
 
 In History I only check Deletion. This is nice because Sonarr could download a torrent, seed it to 2.0, and delete it all while you are sleeping. So the History plugin will let you see a record of when it was deleted and what your ratio was, just for your sanity:  
@@ -447,7 +473,12 @@ Now when you add a torrent you just click on the directory button and choose whi
 Now browse to https://yourdomain.com/sonarr  
 Click on Settings and you'll see the Media Managment tab.  
 [[images/sonarr/MediaManagement.png]]  
-Move the switch to Shown next to Advanced Settings. Switch Rename Episodes to Yes. Set the renaming formats to the way you want. Mine are set to conform to Plex naming standards. Click the Save button.
+Move the switch to Shown next to Advanced Settings. Switch Rename Episodes to Yes. Set the renaming formats to the way you want. Mine are set to conform to Plex naming standards.  
+[[images/sonarr/Folders.png]]  
+Enable Delete empty folders and Ignore Deleted Episodes.  
+[[images/sonarr/Permissions.png]]  
+Change the File chmod mask to 0664 and the Folder chmod mask t0 0775 and the chown Group to media.  
+Click the Save button.
 
 Click on the Indexers tab.  
 [[images/sonarr/Indexers.png]]  
@@ -455,7 +486,7 @@ Click the plus button to add your desired providers. Configure the provider with
 
 Click on the Download Client tab.  
 [[images/sonarr/DownloadClient.png]]  
-Click the plus sign and click Torrent Blackhole. For the Torrent Folder browse to your sonarr watch directory. In our example it would be /data/torrent/watch/tv/sonarr. For the Watch Folder browse to your sonarr complete folder. In our example it would be /data/torrent/complete/tv/sonarr. Turn Read Only to No.
+Click the plus sign and click rTorrent. Use these settings. In our example the Directory value would be /data/torrent/download/tv/sonarr.
 
 Click on the General tab.  
 [[images/sonarr/General.png]]  
@@ -470,15 +501,31 @@ Click the close button.
 Now browse to https://yourdomain.com/radarr  
 Click on Settings and you'll see the Media Managment tab.  
 [[images/radarr/MediaManagement.png]]  
-Move the switch to Shown next to Advanced Settings. Switch Rename Movies to Yes. Set the renaming formats to the way you want. Mine are set to conform to Plex naming standards. Click the Save button.
+Move the switch to Shown next to Advanced Settings. Switch Rename Movies to Yes. Set the renaming formats to the way you want. Mine are set to conform to Plex naming standards.  
+[[images/radarr/FilePermissions.png]]  
+Enable Ignore Deleted Movies. Set File chmod mask to 0664 and Folder chmod mask to 0775 and chown Group to media.  
+Click the Save button.
 
 Click on the Indexers tab.  
 [[images/radarr/Indexers.png]]  
-Click the plus button to add your desired providers. Configure the provider with the info it asks for, which you will usually find in your respective rss feed url for the tracker. If your tracker does not support search, I would suggest checking out <a href="https://github.com/Jackett/Jackett" target="_blank">Jackett</a>. It is a separate webapp that adds search capabilities to many trackers. I haven't used it personally, but I've heard it works well.
+Click the plus button to add your desired providers. Configure the provider with the info it asks for, which you will usually find in your respective rss feed url for the tracker. (Required Flags is optional. My setting makes it so it will only download approved torrents from PTP.) If your tracker does not support search, I would suggest checking out <a href="https://github.com/Jackett/Jackett" target="_blank">Jackett</a>. It is a separate webapp that adds search capabilities to many trackers. I haven't used it personally, but I've heard it works well.
 
 Click on the Download Client tab.  
 [[images/radarr/DownloadClient.png]]  
-Click the plus sign and click Torrent Blackhole. For the Torrent Folder browse to your radarr watch directory. In our example it would be /data/torrent/watch/movie/radarr. For the Watch Folder browse to your radarr complete folder. In our example it would be /data/torrent/complete/movie/radarr. Turn Read Only to No.
+Click the plus sign and click rTorrent. Use these settings. In our example the Directory value would be /data/torrent/download/movie/radarr.
+
+(Optional) Click on the Custom Formats tab.  
+Custom formats are a very powerful advanced feature. You can use them to fine tune how you search for releases. This example is for PTP.  
+[[images/radarr/NotScene.png]]  
+Click the plus button and click Custom. These settings match any release that is not labeled Scene by PTP.  
+[[images/radarr/GoldenPopcorn.png]]  
+Add another Custom format. These settings match Golden Popcorn releases from PTP.
+
+(Optional cont.) Click on the Profiles tab.  
+Click on the Profile you plan to use.  
+[[images/radarr/ProfileCutoff.png]]  
+[[images/radarr/ProfileCustomFormats.png]]  
+Set a Custom Format Cutoff and set the order of the Custom Formats (higher in the list is more preferred). This example creates a profile that will download a scene release if it's the only release available, will upgrade to a non-scene release if/when it becomes available, and will upgrade to the Golden Popcorn release if/when it becomes available.
 
 Click on the General tab.  
 [[images/radarr/General.png]]  
@@ -487,10 +534,40 @@ Turn Open browser on start to No. Change Log Level to Debug.
 Click on Add Movies -> Bulk Import Movies  
 Browse to your Movies folder. In our example it would be /data/Media/Movies/  
 [[images/radarr/SelectFolder.png]]  
-Click the close button.
+Click Ok then click the green check mark.
+
+### Lidarr
+Now browse to https://yourdomain.com/lidarr  
+Click on Settings and click the Media Managment tab.  
+[[images/lidarr/TrackNaming.png]]  
+Check Rename Tracks. Set the renaming formats to the way you want.  
+[[images/lidarr/Folders.png]]  
+Check Delete empty folders.  
+[[images/lidarr/FileManagment.png]]  
+Check Ignore Deleted Tracks.
+[[images/lidarr/Permissions.png]]
+Set File chmod mask to 0664 and Folder chmod mask to 0775 and chown Group to media.  
+Click the Save Changes button.
+
+Click on the Indexers tab.  
+[[images/lidarr/Indexer.png]]  
+Click the plus button to add your desired providers. Configure the provider with the info it asks for, which you will usually find in your respective rss feed url for the tracker. If your tracker does not support search, I would suggest checking out <a href="https://github.com/Jackett/Jackett" target="_blank">Jackett</a>. It is a separate webapp that adds search capabilities to many trackers. I haven't used it personally, but I've heard it works well.
+
+Click on the Download Clients tab.  
+[[images/lidarr/DownloadClient.png]]  
+Click the plus sign and click rTorrent. Use these settings. In our example the Directory value would be /data/torrent/download/music/lidarr.
+
+Click on the General tab.  
+[[images/lidarr/General.png]]  
+Uncheck Open browser on start. Change Log Level to Debug.
+
+Click on Artist -> Import Existing Artist(s) and click Start Import  
+Browse to your Music folder. In our example it would be /data/Media/Music/  
+[[images/lidarr/Import.png]]  
+Click Ok.
 
 ## Conclusion
-Now that everything is configured you can add TV shows to Sonarr and movies to Radarr and watch the magic. You can update Sonarr using apt. Radarr will notify you in it's interface when it has updates available.  You can keep ruTorrent up to date by running the update-rutorrent script again. If rTorrent releases an update that you want to install, just follow the install sections of this guide again with the new files for xmlrpc, libtorrent and rTorrent.
+Now that everything is configured you can add TV shows to Sonarr and movies to Radarr and watch the magic. You can update rTorrent, Sonarr, Radarr and Caddy using yay. You can keep ruTorrent up to date by running the update-rutorrent script again.
 
 Enjoy 100% automated TV and movie downloading!
 
@@ -498,8 +575,8 @@ Enjoy 100% automated TV and movie downloading!
 These are some additional things you can do that make this setup even better.
 
 ### Notifications
-Both Sonarr and Radarr have the ability to notify you when they start a download and finish a download. My favorite provider, and the one I use, is <a href="https://pushover.net" target="_blank">Pushover</a>. Pushover supports both iOS and Android and is simply a one time purchase rather than a monthly subscription.
-#### Sonarr & Radarr
+Sonarr, Radarr and Lidarr have the ability to notify you when they start a download and finish a download. My favorite provider, and the one I use, is <a href="https://pushover.net" target="_blank">Pushover</a>. Pushover supports both iOS and Android and is simply a one time purchase rather than a monthly subscription.
+#### Sonarr & Radarr & Lidarr
 Click Settings -> Connect. Check Pushover (or your provider of choice) and configure the settings.  
 [[images/sonarr/Notifications.png]]
 
@@ -512,8 +589,8 @@ Now that everything is setup, you'll probably find yourself wanting to access th
 A mobile plugin was created by <a href="https://github.com/zebraxxl" target="_blank">zebraxxl</a>, but it appears he has abandoned it. I have created a fork of <a href="https://github.com/xombiemp/rutorrentMobile" target="_blank">rutorrentMobile</a> and made a number of enhancements.
 The update-rutorrent script is set to automatically install this plugin so it should already be installed. Now from your mobile browser, browse to https://yourdomain.com/rutorrent and you should see the mobile interface for rutorrent. Add to your mobile home screen to create a web app.  
 [[images/rutorrent/rutorrentMobile.png]]
-#### Sonarr & Radarr
-Sonarr and Radarr have a responsive design that is very functional on a mobile device. From your mobile browser, browse to https://yourdomain.com/sonarr and you should see the interface for Sonarr. Add to your mobile home screen to create a web app. Do the same for Radarr.  
+#### Sonarr & Radarr & Lidarr
+Sonarr, Radarr and Lidarr have a responsive design that is very functional on a mobile device. From your mobile browser, browse to https://yourdomain.com/sonarr and you should see the interface for Sonarr. Add to your mobile home screen to create a web app. Do the same for Radarr and Lidarr.  
 [[images/sonarr/SonarrMobile.jpg]]
 
 ### Resilio Sync watch folders
@@ -541,7 +618,7 @@ sudo service resilio-sync restart
 
 ```
 
-Now browse to https://yourdomain.com/rslsync  
+Now browse to https://yourdomain.com/sync  
 Fill in a username only and click Continue.
 
 Fill in a name, agree to the terms and click the Get started button.  
@@ -567,7 +644,7 @@ cd /opt/
 
 sudo git clone https://github.com/mrworf/plexupdate.git
 
-sudo wget https://raw.github.com/xombiemp/ultimate-torrent-setup/master/update-plexmediaserver -P /usr/local/bin/
+sudo curl https://raw.githubusercontent.com/xombiemp/ultimate-torrent-setup/master/update-plexmediaserver -o /usr/local/bin/update-plexmediaserver
 
 sudo chmod +x /usr/local/bin/update-plexmediaserver
 
@@ -628,6 +705,62 @@ sudo service plexmediaserver restart
 
 Now that Plex Media Server is running you can access your media using one of the <a href="https://www.plex.tv/apps/" target="_blank">Plex clients</a> and stream your media where ever you want! Plex will attempt to use UPnP to automatically configure your firewall to allow access remotly. If your router/firewall does not support that, you will need to manually open port 32400. Then in the Server settings enable Manually specify public port in the Remote Access settings.
 
+### Tautulli
+Tautulli is a 3rd party application that you can run alongside your Plex Media Server to monitor activity and track various statistics. Most importantly, these statistics include what has been watched, who watched it, when and where they watched it, and how it was watched. You can also use it for notifications for recently added items to Plex libraries and start of playback, etc.
+```
+sudo adduser --system --home=/var/lib/tautulli --group tautulli
+
+cd /opt/
+
+sudo git clone https://github.com/Tautulli/Tautulli.git
+
+sudo chown tautulli:tautulli -R /opt/Tautulli
+
+sudo curl https://raw.githubusercontent.com/xombiemp/ultimate-torrent-setup/master/tautulli.service -o /etc/systemd/system/tautulli.service
+
+sudo systemctl enable --now tautulli.service
+
+sudo service tautulli stop
+
+```
+Edit */var/lib/tautulli/config.ini* and change:
+>http_root = /tautulli
+```
+sudo service tautulli start
+
+```
+
+Now browse to https://yourdomain.com/tuatulli  
+Click Next to start the wizard.  
+Login to your Plex account and click Next.  
+
+[[images/tautulli/PlexMediaServer.png]]  
+Select your Plex instance on it's local IP Address and Click Verify. Then click Next.
+
+[[images/tautulli/Finish.png]]  
+Click Next through the other prompts and finally click Finish.
+
+Click on the gear cogs in the top right to enter settings. Click the Show Advanced button and then click on the Web Interface menu.  
+[[images/tautulli/WebInterface.png]]  
+Uncheck Launch Browser on Startup and check Enable HTTP Proxy. Click the Save button. (don't restart if it ask you to)
+
+Click on the Plex Media Server Menu.  
+[[images/tautulli/PlexMediaServerSettings.png]]  
+In the Logs Folder box paste in */var/lib/plex/Plex Media Server/Logs/*. Check Monitor Plex Updates and choose your Update Channel and choose Linux - Fedora 64-bit for the Release. Check Monitor Plex Remote Access.
+
+Click on the Notifications & Newsletter menu.  
+[[images/tautulli/Notifications.png]]  
+Check Group Notifications by Season or Album and Group Notifications by TV Show or Artist.
+
+Click the Notification Agents menu and click Add new notification agent.  
+[[images/tautulli/NotificationAgent.png]]  
+Configure your Pushover (or other provider) settings. Then click the Triggers tab.  
+[[images/tautulli/Triggers.png]]  
+Check the boxes for the events you want notifications for. I check Playback Start, Buffer Warning, User Concurrent Streams, Recently Added, Plex Update Available, Tautulli Update Available.  
+Click the Test Notifications tab.  
+[[images/tautulli/TestNotifications.png]]  
+Click the Test button and confirm that you receive the test notification and then click Save.
+
 ### Domain Name and Dynamic DNS
 To be able to access your resources remotely and secured with an SSL certificate, you will need to set up a domain name. You'll need to purchase a domain name from a registrar and then configure the DNS records to point to your IP address. Most often, with residential ISP accounts, you will have a dynamic IP address that changes often. In order to configure a domain name to point to your IP address you will need to use a dynamic dns service that will update your DNS records whenever your IP address changes. The registrar I chose, Namecheap, is inexpensive and also includes a free dynamic dns service. In this section I'll show you how to purchase your domain name and configure the dynamic dns client to run on the Ubuntu machine.  
 Browse to <a href="https://www.namecheap.com" target="_blank">https://www.namecheap.com</a> and search for a domain name you want in the search box. Once you find a domain you want that is available, continue on to purchase the domain name.  
@@ -636,7 +769,7 @@ Now we'll install the dynamic DNS client on the Ubuntu machine. Just accept all 
 ```
 sudo apt install -y ddclient
 
-sudo wget https://raw.github.com/xombiemp/ultimate-torrent-setup/master/ddclient.conf -O /etc/ddclient.conf
+sudo curl https://raw.github.com/xombiemp/ultimate-torrent-setup/master/ddclient.conf -o /etc/ddclient.conf
 
 ```
 
