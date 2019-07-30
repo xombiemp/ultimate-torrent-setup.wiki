@@ -3,7 +3,7 @@
 ## Introduction
 
 ### Changes in this version
-This guide accomplishes the same thing as the other guide but instead of Ubuntu as the OS and Apache as the webserver/reverse proxy, this guide uses Archlinux as the OS and Caddy as the webserver/reverse proxy.  
+This guide accomplishes the same thing as the other guide but instead of Ubuntu as the OS, this guide uses Archlinux as the OS.  
 Archlinux requires an experienced Linux admin, so beginners should use the Ubuntu guide.
 
 ### Assumptions
