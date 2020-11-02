@@ -196,8 +196,8 @@ sudo systemctl stop caddy.service
 
 Edit */etc/caddy/auth/local/users.json* and change
 
->"username" to the username you want to login with
->"address" to you email address
+>"username" to the username you want to login with  
+>"address" to you email address  
 >"domain" to the domain of your email address.
 
 ```
