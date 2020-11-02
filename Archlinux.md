@@ -57,12 +57,11 @@ yay --editor vim --save
 
 yay --editmenu --save
 
-yay -S caddy
+gpg --keyserver pool.sks-keyservers.net --receive-keys 29D0817A67156E4F25DC24782A349DD577D586A5
+
+yay -S --noconfirm caddy2 xcaddy
 
 ```
-When prompted to view diffs select N for None. When prompted to Edit the PKGBUILD file select A to edit all. Uncomment the following lines and save to continue:
->http.jwt  
->http.login
 
 #### Make Directories
 Create the webserver root for Caddy
@@ -120,42 +119,93 @@ Search for env\[PATH\] and uncomment the line by deleting the semicolon:
 Edit */etc/php/conf.d/geoip.ini* and uncomment the line by deleting the semicolon:
 >extension=geoip.so
 
-###### Add http user to media group and enable php-fpm service
+###### Add http and caddy user to media group and enable php-fpm service
 ```
 sudo usermod -aG media http
+
+sudo usermod -aG media caddy
 
 sudo systemctl enable --now php-fpm.service
 
 ```
-###### Create password for htpasswd authentication
-These will be the credentials Caddy uses to authenticate you. It uses the username you are currently logged in as and a password you choose.
+###### Create dirs and keys for authentication
 ```
-read -s -p "Enter Password:" password
+sudo mkdir -p /etc/caddy/auth/local
 
-echo -n "$USER:" | sudo tee /etc/caddy/passwd && openssl passwd -apr1 $password | sudo tee -a /etc/caddy/passwd
+cd /etc/caddy/auth/local
 
-sudo chown http:http /etc/caddy/passwd
+sudo openssl genrsa -out jwt_privatekey.pem 2048
 
-sudo chmod 600 /etc/caddy/passwd
+sudo openssl rsa -in jwt_privatekey.pem -pubout -out jwt_publickey.pem
+
+sudo chown -R caddy /etc/caddy/auth/local/
 
 ```
 
 ###### Get Caddy config and enable the service
 ```
-sudo curl https://raw.githubusercontent.com/xombiemp/ultimate-torrent-setup/master/caddy.conf -o /etc/caddy/caddy.conf
+sudo curl https://raw.githubusercontent.com/xombiemp/ultimate-torrent-setup/master/Caddyfile -o /etc/caddy/Caddyfile
 
 ```
 
-Edit */etc/caddy/caddy.conf* and change this to your actual domain name.
->yourdomain.com { 
+Edit */etc/caddy/Caddyfile* and change the 4 instances of this to your actual domain name.
+>yourdomain.com
 
 And change this to your actual email address.
 >youremailaddress@gmail.com
 
+Run:
 ```
-sudo systemctl enable --now caddy.service
+sudo systemctl edit caddy.service
 
 ```
+
+Paste this into the file and save it:
+```
+[Service]
+Group=media
+ReadWritePaths=/etc/caddy/auth/local
+
+```
+
+Run:
+```
+sudo curl https://raw.githubusercontent.com/xombiemp/ultimate-torrent-setup/master/update-caddy -o /usr/local/bin/update-caddy
+
+sudo curl https://raw.githubusercontent.com/xombiemp/ultimate-torrent-setup/master/caddy2.hook -o /usr/share/libalpm/hooks/caddy2.hook
+
+sudo chmod +x /usr/local/bin/update-caddy
+
+sudo update-caddy
+
+sudo systemctl enable --now caddy.service
+
+journalctl -xe
+
+```
+Look for the line that looks like this:
+```
+{"level":"info","ts":1604297921.2970347,"logger":"http.handlers.auth_portal","msg":"created default superadmin user for the database","user_name":"webadmin","user_secret":"08f70914-4e9b-42be-8eb2-3aaa7fb62caf"}
+```
+The "user_name" and "user_secret" are the credentials you will use to login initially.  
+Browse to https://yourdomain.com/auth/settings/password and login with those credentials. Type in the current default password and then set a new password for your user. (We'll change the username later.)
+```
+sudo systemctl stop caddy.service
+
+```
+
+Edit */etc/caddy/auth/local/users.json* and change
+
+>"username" to the username you want to login with
+>"address" to you email address
+>"domain" to the domain of your email address.
+
+```
+sudo systemctl start caddy.service
+
+```
+
+From now on, you will login with the username you set in the users.json file and the password you set earlier.
 
 #### Configure rTorrent
 Create rtorrent user and directories
@@ -185,7 +235,7 @@ Look for
 
 >HTPASSWD_WEBAUTH_USER 
 
-at the bottom and change it to the user you created credentials for earlier (user your logged in as by default). Change any other random options that you want.
+at the bottom and change it to the username you configured earlier in the caddy users.json file. Change any other random options that you want.
 
 ```
 sudo chown -R rtorrent:media /var/lib/rtorrent/*
