@@ -37,7 +37,7 @@ sudo adduser $USER media
 ### rTorrent
 Install Prereqs
 ```
-sudo apt install -y git acl curl build-essential automake libtool libcppunit-dev libcurl4-openssl-dev libsigc++-2.0-dev libncurses5-dev zlib1g-dev libssl-dev libchromaprint-tools zip unzip rar unrar mediainfo ffmpeg php-fpm php-geoip php-curl php-mbstring python python-setuptools golang-1.14
+sudo apt install -y git acl curl build-essential automake libtool libcppunit-dev libcurl4-openssl-dev libsigc++-2.0-dev libncurses5-dev zlib1g-dev libssl-dev libchromaprint-tools zip unzip rar unrar mediainfo ffmpeg php-fpm php-geoip php-curl php-mbstring python-is-python3 python3-setuptools golang-1.14
 
 sudo ln -s /usr/lib/go-1.14/bin/go /usr/bin
 
@@ -215,8 +215,8 @@ Edit */etc/caddy/Caddyfile* and change the 4 instances of this to your actual do
 And change this to your actual email address.
 >youremailaddress@gmail.com
 
-And change the two instances of /var/run/php-fpm/php-fpm.sock to
->/run/php/php7.4-fpm.sock
+And change the two instances of unix//var/run/php-fpm/php-fpm.sock to
+>unix//run/php/php7.4-fpm.sock
 
 ```
 sudo curl https://raw.githubusercontent.com/xombiemp/ultimate-torrent-setup/master/caddy.service -o /etc/systemd/system/caddy.service
@@ -412,9 +412,9 @@ cd /opt
 
 sudo curl -L -O $( curl -s https://api.github.com/repos/Radarr/Radarr/releases | grep linux.tar.gz | grep browser_download_url | head -1 | cut -d \" -f 4 )
 
-sudo tar -xvzf Radarr.develop.*.linux.tar.gz
+sudo tar -xvzf Radarr.*.linux.tar.gz
 
-sudo rm Radarr.develop.*.linux.tar.gz
+sudo rm Radarr.*.linux.tar.gz
 
 sudo chown -R radarr:media /opt/Radarr
 
@@ -445,9 +445,9 @@ cd /opt
 
 sudo curl -L -O $( curl -s https://api.github.com/repos/lidarr/Lidarr/releases | grep linux.tar.gz | grep browser_download_url | head -1 | cut -d \" -f 4 )
 
-sudo tar --no-same-permissions -xvzf Lidarr.develop.*.linux.tar.gz
+sudo tar --no-same-permissions -xvzf Lidarr.*.linux.tar.gz
 
-sudo rm Lidarr.develop.*.linux.tar.gz
+sudo rm Lidarr.*.linux.tar.gz
 
 sudo chown -R lidarr:media /opt/Lidarr
 
