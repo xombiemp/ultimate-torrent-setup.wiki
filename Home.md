@@ -3,7 +3,7 @@
 ## Introduction
 
 ### Assumptions
-This guide will help you setup the ultimate automatic torrent downloading solution. You will setup and configure, on Ubuntu server 18.04, rTorrent+ruTorrent, Sonarr, Radarr, Lidarr and Caddy as a reverse proxy for all these. This guide assumes that you would like to be able to access all these interfaces from anywhere on the Internet (using a login form secured with an SSL certificate) and that you have a domain name you will use. If you don't have a domain name yet see the section called Domain Name and Dynamic DNS at the end of this guide. Your domain name should alredy be set up and pointing to your external ip address which in turn should be forwarding to your Ubuntu box. The following ports need to be open in your firewall and forwarded to your Ubuntu box: 80 and 443 for access to the web interfaces, and 22 if you want ssh access remotely. The port that rTorrent is configured to use needs to be open, in this guide its 49155 by default.
+This guide will help you setup the ultimate automatic torrent downloading solution. You will setup and configure, on Ubuntu server 20.04, rTorrent+ruTorrent, Sonarr, Radarr, Lidarr and Caddy as a reverse proxy for all these. This guide assumes that you would like to be able to access all these interfaces from anywhere on the Internet (using a login form secured with an SSL certificate) and that you have a domain name you will use. If you don't have a domain name yet see the section called Domain Name and Dynamic DNS at the end of this guide. Your domain name should alredy be set up and pointing to your external ip address which in turn should be forwarding to your Ubuntu box. The following ports need to be open in your firewall and forwarded to your Ubuntu box: 80 and 443 for access to the web interfaces, and 22 if you want ssh access remotely. The port that rTorrent is configured to use needs to be open, in this guide its 49155 by default.
 
 ### How it Works
 We will configure Sonarr, Radarr and Lidarr to use the rTorrent xmlrpc interface so they can add torrents directly. When the downloads finish, they will create a hard link to a final TV directory, AND we can continue to seed with the original file in the download directory with no problems. Even when we delete the file in the download directory, it won't affect the other hard link in the place where Sonarr placed it.  
@@ -37,7 +37,9 @@ sudo adduser $USER media
 ### rTorrent
 Install Prereqs
 ```
-sudo apt install -y git build-essential automake libtool libcppunit-dev libcurl4-openssl-dev libsigc++-2.0-dev libncurses5-dev zlib1g-dev libssl-dev libchromaprint-tools zip unzip rar unrar mediainfo ffmpeg php-fpm php-geoip php-curl php-mbstring python python-setuptools
+sudo apt install -y git acl curl build-essential automake libtool libcppunit-dev libcurl4-openssl-dev libsigc++-2.0-dev libncurses5-dev zlib1g-dev libssl-dev libchromaprint-tools zip unzip rar unrar mediainfo ffmpeg php-fpm php-geoip php-curl php-mbstring python python-setuptools golang-1.14
+
+sudo ln -s /usr/lib/go-1.14/bin/go /usr/bin
 
 ```
 
@@ -103,27 +105,27 @@ sudo ln -s /usr/local/bin/rtorrent /usr/bin/
 
 sudo ldconfig
 
-sudo adduser --system --home=/var/lib/rtorrent --group rtorrent
-
-sudo adduser rtorrent media
-
 ```
 
 Install Caddy
 ```
-sudo curl https://getcaddy.com | bash -s personal http.jwt,http.login
+cd /usr/local/src
 
-sudo chown root:root /usr/local/bin/caddy
+sudo curl -LOJ https://github.com/caddyserver/xcaddy/releases/download/v0.1.5/xcaddy_0.1.5_linux_amd64.tar.gz
 
-sudo setcap 'cap_net_bind_service=+ep' /usr/local/bin/caddy
+sudo tar -xzvf xcaddy_*.tar.gz xcaddy
 
-sudo mkdir /etc/caddy
+sudo chown root:root xcaddy
 
-sudo mkdir /var/lib/caddy
+sudo mv xcaddy /usr/bin
 
-sudo chown www-data:www-data /var/lib/caddy/
+sudo curl https://raw.githubusercontent.com/xombiemp/ultimate-torrent-setup/master/update-caddy -o /usr/local/bin/update-caddy
 
-sudo chmod 750 /var/lib/caddy/
+sudo chmod +x /usr/local/bin/update-caddy
+
+sudo adduser --system --home=/var/lib/caddy --group caddy
+
+sudo adduser caddy media
 
 ```
 
@@ -169,13 +171,13 @@ sudo find /data/* -type d -exec setfacl -m default:group::rwX {} +
 
 #### Configure PHP and Caddy
 ###### Edit php configs
-Edit */etc/php/7.2/fpm/php.ini* and search for the line that contains date.timezone =. Set the value for your timezone from <a href="http://www.php.net/timezones" target="_blank">PHP Timezones</a>. Mine looks like:
+Edit */etc/php/7.4/fpm/php.ini* and search for the line that contains date.timezone =. Set the value for your timezone from <a href="http://www.php.net/timezones" target="_blank">PHP Timezones</a>. Mine looks like:
 
 >date.timezone = America/Denver
 
-Edit */etc/php/7.2/cli/php.ini* and do the same thing as above.
+Edit */etc/php/7.4/cli/php.ini* and do the same thing as above.
 
-Edit */etc/php/7.2/fpm/pool.d/www.conf* and change group and listen.group to:
+Edit */etc/php/7.4/fpm/pool.d/www.conf* and change group and listen.group to:
 >group = media  
 >listen.group = media
 
@@ -187,52 +189,78 @@ Search for env\[PATH\] and uncomment the line by deleting the semicolon:
 sudo adduser www-data media
 
 ```
-###### Create password for htpasswd authentication
-These will be the credentials Caddy uses to authenticate you. It uses the username you are currently logged in as and a password you choose.
+###### Create dirs and keys for authentication
 ```
-read -s -p "Enter Password:" password
+sudo mkdir -p /etc/caddy/auth/local
 
-echo -n "$USER:" | sudo tee /etc/caddy/passwd && openssl passwd -apr1 $password | sudo tee -a /etc/caddy/passwd
+cd /etc/caddy/auth/local
 
-sudo chown www-data:www-data /etc/caddy/passwd
+sudo openssl genrsa -out jwt_privatekey.pem 2048
 
-sudo chmod 600 /etc/caddy/passwd
+sudo openssl rsa -in jwt_privatekey.pem -pubout -out jwt_publickey.pem
+
+sudo chown -R caddy /etc/caddy/auth/local/
 
 ```
 
 ###### Get Caddy config and enable the service
 ```
-sudo curl https://raw.githubusercontent.com/xombiemp/ultimate-torrent-setup/master/caddy.conf -o /etc/caddy/caddy.conf
+sudo curl https://raw.githubusercontent.com/xombiemp/ultimate-torrent-setup/master/Caddyfile -o /etc/caddy/Caddyfile
 
 ```
 
-Edit */etc/caddy/caddy.conf* and change this to your actual domain name.
->yourdomain.com { 
+Edit */etc/caddy/Caddyfile* and change the 4 instances of this to your actual domain name.
+>yourdomain.com
 
 And change this to your actual email address.
 >youremailaddress@gmail.com
 
 And change the two instances of /var/run/php-fpm/php-fpm.sock to
->/run/php/php7.2-fpm.sock
+>/run/php/php7.4-fpm.sock
 
 ```
 sudo curl https://raw.githubusercontent.com/xombiemp/ultimate-torrent-setup/master/caddy.service -o /etc/systemd/system/caddy.service
 
-```
+sudo service php7.4-fpm restart
 
-Edit */etc/systemd/system/caddy.service* and change this to your actual domain name.
->yourdomain.com
-
-```
-sudo service php7.2-fpm restart
+sudo update-caddy
 
 sudo systemctl enable --now caddy.service
 
+journalctl -xe
+
 ```
+Look for the line that looks like this:
+```
+{"level":"info","ts":1604297921.2970347,"logger":"http.handlers.auth_portal","msg":"created default superadmin user for the database","user_name":"webadmin","user_secret":"08f70914-4e9b-42be-8eb2-3aaa7fb62caf"}
+```
+The "user_name" and "user_secret" are the credentials you will use to login initially.  
+Browse to https://yourdomain.com/auth/settings/password and login with those credentials. Type in the current default password and then set a new password for your user. (We'll change the username later.)
+```
+sudo systemctl stop caddy.service
+
+```
+
+Edit */etc/caddy/auth/local/users.json* and change
+
+>"username" to the username you want to login with  
+>"address" to you email address  
+>"domain" to the domain of your email address.
+
+```
+sudo systemctl start caddy.service
+
+```
+
+From now on, you will login with the username you set in the users.json file and the password you set earlier.
 
 #### Configure rTorrent
 Create rtorrent user and directories
 ```
+sudo adduser --system --home=/var/lib/rtorrent --group rtorrent
+
+sudo adduser rtorrent media
+
 sudo mkdir -p /var/lib/rtorrent/session
 
 sudo mkdir -p /etc/rtorrent
@@ -254,7 +282,7 @@ Look for
 
 >HTPASSWD_WEBAUTH_USER 
 
-at the bottom and change it to the user you created credentials for earlier (user your logged in as by default). Change any other random options that you want.
+at the bottom and change it to the username you configured earlier in the caddy users.json file. Change any other random options that you want.
 
 ```
 sudo chown -R rtorrent:media /var/lib/rtorrent/*
@@ -300,11 +328,11 @@ Comment out existing $scgi_port and $scgi_host. Uncomment the ones below and cha
 Change:
 >$profileMask = 0775;
 
-Edit */var/www/rutorrent/plugins/autotools/conf.php*
+Edit */var/www/rutorrent/plugins/autotools/conf.php*  
 The $autowatch_interval variable is how often in seconds it looks in the watch folders for new torrent files. I changed mine to:
 >$autowatch_interval = 60;
 
-Edit */var/www/rutorrent/plugins/filemanager/conf.php*
+Edit */var/www/rutorrent/plugins/filemanager/conf.php*  
 Set the mkdperm to:
 >$fm['mkdperm'] = 775;
 ```
@@ -312,7 +340,7 @@ sudo chmod +x /var/www/rutorrent/plugins/filemanager/scripts/*
 
 ```
 
-Edit */var/www/rutorrent/plugins/fileshare/conf.php*
+Edit */var/www/rutorrent/plugins/fileshare/conf.php*  
 Set the $downloadpath variable to match the domain you will use to access your site:
 >$downloadpath = 'https://yourdomain.com/public/share.php';
 ```
@@ -320,7 +348,7 @@ sudo ln -s /var/www/rutorrent/plugins/fileshare/share.php /var/www/public/
 
 ```
 
-Edit */var/www/rutorrent/plugins/unpack/conf.php*
+Edit */var/www/rutorrent/plugins/unpack/conf.php*  
 Set the following variable values:
 >$deleteAutoArchives = true;  
 >$unpackToTemp = true;
