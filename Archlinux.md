@@ -51,15 +51,9 @@ cd ~
 
 sudo rm -r yay
 
-yay -S --noconfirm zip unzip rar mediainfo ffmpeg php-fpm php-geoip rtorrent
-
 yay --editor vim --save
 
-yay --editmenu --save
-
-gpg --keyserver pool.sks-keyservers.net --receive-keys 29D0817A67156E4F25DC24782A349DD577D586A5
-
-yay -S --noconfirm caddy2 xcaddy
+yay -S --noconfirm zip unzip rar mediainfo ffmpeg php-fpm php-geoip rtorrent caddy xcaddy
 
 ```
 
@@ -131,12 +125,6 @@ sudo systemctl enable --now php-fpm.service
 ###### Create dirs and keys for authentication
 ```
 sudo mkdir -p /etc/caddy/auth/local
-
-cd /etc/caddy/auth/local
-
-sudo openssl genrsa -out jwt_privatekey.pem 2048
-
-sudo openssl rsa -in jwt_privatekey.pem -pubout -out jwt_publickey.pem
 
 sudo chown -R caddy /etc/caddy/auth/local/
 
@@ -284,22 +272,6 @@ Change:
 Edit */var/www/rutorrent/plugins/autotools/conf.php*  
 The $autowatch_interval variable is how often in seconds it looks in the watch folders for new torrent files. I changed mine to:
 >$autowatch_interval = 60;
-
-Edit */var/www/rutorrent/plugins/filemanager/conf.php*  
-Set the mkdperm to:
->$fm['mkdperm'] = 775;
-```
-sudo chmod +x /var/www/rutorrent/plugins/filemanager/scripts/*
-
-```
-
-Edit */var/www/rutorrent/plugins/fileshare/conf.php*  
-Set the $downloadpath variable to match the domain you will use to access your site:
->$downloadpath = 'https://yourdomain.com/public/share.php';
-```
-sudo ln -s /var/www/rutorrent/plugins/fileshare/share.php /var/www/public/
-
-```
 
 Edit */var/www/rutorrent/plugins/unpack/conf.php*  
 Set the following variable values:
