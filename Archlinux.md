@@ -160,7 +160,7 @@ Run:
 ```
 sudo curl https://raw.githubusercontent.com/xombiemp/ultimate-torrent-setup/master/update-caddy -o /usr/local/bin/update-caddy
 
-sudo curl https://raw.githubusercontent.com/xombiemp/ultimate-torrent-setup/master/caddy2.hook -o /usr/share/libalpm/hooks/caddy2.hook
+sudo curl https://raw.githubusercontent.com/xombiemp/ultimate-torrent-setup/master/caddy.hook -o /usr/share/libalpm/hooks/caddy.hook
 
 sudo chmod +x /usr/local/bin/update-caddy
 
@@ -168,14 +168,14 @@ sudo update-caddy
 
 sudo systemctl enable --now caddy.service
 
-journalctl -xe
+journalctl -u caddy.service | grep webadmin
 
 ```
-Look for the line that looks like this:
+This will return the line that looks like this:
 ```
-{"level":"info","ts":1604297921.2970347,"logger":"http.handlers.auth_portal","msg":"created default superadmin user for the database","user_name":"webadmin","user_secret":"08f70914-4e9b-42be-8eb2-3aaa7fb62caf"}
+{"level":"info","ts":1657896017.8892446,"logger":"security","msg":"created default admin user for the database","username":"webadmin","email":"webadmi@localdomain.local","secret":"607a7d42-c736-4b7b-a89b-e712ca15316d","roles":["authp/admin"]}
 ```
-The "user_name" and "user_secret" are the credentials you will use to login initially.  
+The "username" and "secret" are the credentials you will use to login initially.  
 Browse to https://yourdomain.com/auth/settings/password and login with those credentials. Type in the current default password and then set a new password for your user. (We'll change the username later.)
 ```
 sudo systemctl stop caddy.service
