@@ -185,6 +185,8 @@ sudo update-alternatives --install /usr/bin/caddy caddy /usr/bin/caddy.default 1
 
 sudo update-alternatives --install /usr/bin/caddy caddy /usr/bin/caddy.custom 50
 
+sudo systemctl start caddy.service
+
 journalctl -u caddy.service | grep webadmin
 
 ```
