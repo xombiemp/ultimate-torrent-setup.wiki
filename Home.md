@@ -656,8 +656,8 @@ sudo chown tautulli:tautulli -R /opt/Tautulli
 sudo cp /opt/Tautulli/init-scripts/init.systemd /etc/systemd/system/tautulli.service
 
 ```
-Edit */etc/systemd/system/tautulli.service* and change:
->--config /var/lib/tautulli/config.ini
+Edit */etc/systemd/system/tautulli.service* and change these on the ExecStart line:
+>--config /var/lib/tautulli/config.ini  
 >--datadir /var/lib/tautulli
 
 ```
