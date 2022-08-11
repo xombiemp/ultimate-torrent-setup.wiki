@@ -4,7 +4,7 @@
 
 ### Changes in this version
 This guide accomplishes the same thing as the other guide but instead of Ubuntu as the OS, this guide uses Archlinux as the OS.  
-Archlinux requires an experienced Linux admin, so beginners should use the Ubuntu guide.
+I use Archlinux now personally and highly recommend it.
 
 ### Assumptions
 This guide will help you setup the ultimate automatic torrent downloading solution. You will setup and configure, on Archlinux, rTorrent+ruTorrent, Sonarr, Radarr, Lidarr and Caddy as a reverse proxy for all these. This guide assumes that you would like to be able to access all these interfaces from anywhere on the Internet (using a login form secured with an SSL certificate) and that you have a domain name you will use. If you don't have a domain name yet see the section called Domain Name and Dynamic DNS at the end of this guide. Your domain name should alredy be set up and pointing to your external ip address which in turn should be forwarding to your Archlinux box. The following ports need to be open in your firewall and forwarded to your Archlinux box: 80 and 443 for access to the web interfaces, and 22 if you want ssh access remotely. The port that rTorrent is configured to use needs to be open, in this guide its 49155 by default.
