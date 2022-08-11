@@ -636,7 +636,7 @@ Click on Scheduled Tasks and enable all the tasks.
 
 Edit any other settings you might want then restart Plex Media Server.
 ```
-sudo service plexmediaserver restart
+sudo systemctl restart plexmediaserver
 
 ```
 
