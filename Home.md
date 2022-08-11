@@ -3,7 +3,7 @@
 ## Introduction
 
 ### Assumptions
-This guide will help you setup the ultimate automatic torrent downloading solution. You will setup and configure, on Ubuntu server 20.04, rTorrent+ruTorrent, Sonarr, Radarr, Lidarr and Caddy as a reverse proxy for all these. This guide assumes that you would like to be able to access all these interfaces from anywhere on the Internet (using a login form secured with an SSL certificate) and that you have a domain name you will use. If you don't have a domain name yet see the section called Domain Name and Dynamic DNS at the end of this guide. Your domain name should alredy be set up and pointing to your external ip address which in turn should be forwarding to your Ubuntu box. The following ports need to be open in your firewall and forwarded to your Ubuntu box: 80 and 443 for access to the web interfaces, and 22 if you want ssh access remotely. The port that rTorrent is configured to use needs to be open, in this guide its 49155 by default.
+This guide will help you setup the ultimate automatic torrent downloading solution. You will setup and configure, on Ubuntu server 22.04, rTorrent+ruTorrent, Sonarr, Radarr, Lidarr and Caddy as a reverse proxy for all these. This guide assumes that you would like to be able to access all these interfaces from anywhere on the Internet (using a login form secured with an SSL certificate) and that you have a domain name you will use. If you don't have a domain name yet see the section called Domain Name and Dynamic DNS at the end of this guide. Your domain name should alredy be set up and pointing to your external ip address which in turn should be forwarding to your Ubuntu box. The following ports need to be open in your firewall and forwarded to your Ubuntu box: 80 and 443 for access to the web interfaces, and 22 if you want ssh access remotely. The port that rTorrent is configured to use needs to be open, in this guide its 49155 by default.
 
 ### How it Works
 We will configure Sonarr, Radarr and Lidarr to use the rTorrent xmlrpc interface so they can add torrents directly. When the downloads finish, they will create a hard link to a final TV directory, AND we can continue to seed with the original file in the download directory with no problems. Even when we delete the file in the download directory, it won't affect the other hard link in the place where Sonarr placed it.  
@@ -19,6 +19,8 @@ Login as your user then execute these commands one line at a time.
 
 Update Ubuntu
 ```
+sudo add-apt-repository ppa:bryce/php8.1-transition.0 -y
+
 sudo apt update
 
 sudo apt full-upgrade -y
@@ -28,104 +30,34 @@ sudo apt full-upgrade -y
 ### Make media group
 Create a group named media. All the apps will be part of this group.
 ```
-sudo addgroup --system media
+sudo groupadd --system media
 
-sudo adduser $USER media
+sudo usermod -aG media $USER
 
 ```
 
 ### rTorrent
 Install Prereqs
 ```
-sudo apt install -y git acl curl build-essential automake libtool libcppunit-dev libcurl4-openssl-dev libsigc++-2.0-dev libncurses5-dev zlib1g-dev libssl-dev libchromaprint-tools zip unzip rar unrar mediainfo ffmpeg php-fpm php-geoip php-curl php-mbstring python-is-python3 python3-setuptools golang-1.14
-
-sudo ln -s /usr/lib/go-1.14/bin/go /usr/bin
-
-```
-
-Compile xmlrpc
-```
-cd /usr/local/src
-
-sudo curl -LOJ https://sourceforge.net/projects/xmlrpc-c/files/latest/download
-
-sudo tar --no-same-owner -xzvf xmlrpc-c-*.tgz
-
-sudo find . -type d -exec chmod a+rx {} \;
-
-cd xmlrpc-c-*/
-
-sudo ./configure
-
-sudo make
-
-sudo make install
-
-```
-
-Compile libtorrent
-```
-cd /usr/local/src
-
-sudo curl -LOJ https://github.com/rakshasa/rtorrent/releases/download/v0.9.8/libtorrent-0.13.8.tar.gz
-
-sudo tar -xzvf libtorrent-*.tar.gz
-
-cd libtorrent-*/
-
-sudo ./autogen.sh
-
-sudo ./configure
-
-sudo make
-
-sudo make install
-
-```
-
-Compile rTorrent
-```
-cd /usr/local/src
-
-sudo curl -LOJ https://github.com/rakshasa/rtorrent/releases/download/v0.9.8/rtorrent-0.9.8.tar.gz
-
-sudo tar -xzvf rtorrent-*.tar.gz
-
-cd rtorrent-*/
-
-sudo ./autogen.sh
-
-sudo ./configure --with-xmlrpc-c
-
-sudo make
-
-sudo make install
-
-sudo ln -s /usr/local/bin/rtorrent /usr/bin/
-
-sudo ldconfig
+sudo apt install -y rtorrent zip unzip rar unrar mediainfo ffmpeg php-fpm php-geoip php-curl php-mbstring python-is-python3 golang acl
 
 ```
 
 Install Caddy
 ```
-cd /usr/local/src
+sudo apt install -y debian-keyring debian-archive-keyring apt-transport-https
 
-sudo curl -LOJ https://github.com/caddyserver/xcaddy/releases/download/v0.1.5/xcaddy_0.1.5_linux_amd64.tar.gz
+curl -1sLf 'https://dl.cloudsmith.io/public/caddy/xcaddy/gpg.key' | sudo gpg --dearmor -o /usr/share/keyrings/caddy-xcaddy-archive-keyring.gpg
 
-sudo tar -xzvf xcaddy_*.tar.gz xcaddy
+curl -1sLf 'https://dl.cloudsmith.io/public/caddy/xcaddy/debian.deb.txt' | sudo tee /etc/apt/sources.list.d/caddy-xcaddy.list
 
-sudo chown root:root xcaddy
+curl -1sLf 'https://dl.cloudsmith.io/public/caddy/stable/gpg.key' | sudo gpg --dearmor -o /usr/share/keyrings/caddy-stable-archive-keyring.gpg
 
-sudo mv xcaddy /usr/bin
+curl -1sLf 'https://dl.cloudsmith.io/public/caddy/stable/debian.deb.txt' | sudo tee /etc/apt/sources.list.d/caddy-stable.list
 
-sudo curl https://raw.githubusercontent.com/xombiemp/ultimate-torrent-setup/master/update-caddy -o /usr/local/bin/update-caddy
+sudo apt update
 
-sudo chmod +x /usr/local/bin/update-caddy
-
-sudo adduser --system --home=/var/lib/caddy --group caddy
-
-sudo adduser caddy media
+sudo apt install caddy xcaddy
 
 ```
 
@@ -171,39 +103,35 @@ sudo find /data/* -type d -exec setfacl -m default:group::rwX {} +
 
 #### Configure PHP and Caddy
 ###### Edit php configs
-Edit */etc/php/7.4/fpm/php.ini* and search for the line that contains date.timezone =. Set the value for your timezone from <a href="http://www.php.net/timezones" target="_blank">PHP Timezones</a>. Mine looks like:
+Edit */etc/php/8.1/fpm/php.ini* and search for the line that contains date.timezone =. Set the value for your timezone from <a href="http://www.php.net/timezones" target="_blank">PHP Timezones</a>. Mine looks like:
 
 >date.timezone = America/Denver
 
-Edit */etc/php/7.4/cli/php.ini* and do the same thing as above.
+Edit */etc/php/8.1/cli/php.ini* and do the same thing as above.
 
-Edit */etc/php/7.4/fpm/pool.d/www.conf* and change group and listen.group to:
+Edit */etc/php/8.1/fpm/pool.d/www.conf* and change group and listen.group to:
 >group = media  
 >listen.group = media
 
 Search for env\[PATH\] and uncomment the line by deleting the semicolon:
 >env[PATH] = /usr/local/bin:/usr/bin:/bin
 
-###### Add www-data user to media group
+###### Add www-data and caddy user to media group
 ```
-sudo adduser www-data media
+sudo usermod -aG media www-data
+
+sudo usermod -aG media caddy
 
 ```
 ###### Create dirs and keys for authentication
 ```
 sudo mkdir -p /etc/caddy/auth/local
 
-cd /etc/caddy/auth/local
-
-sudo openssl genrsa -out jwt_privatekey.pem 2048
-
-sudo openssl rsa -in jwt_privatekey.pem -pubout -out jwt_publickey.pem
-
 sudo chown -R caddy /etc/caddy/auth/local/
 
 ```
 
-###### Get Caddy config and enable the service
+###### Get Caddy config and restart the service
 ```
 sudo curl https://raw.githubusercontent.com/xombiemp/ultimate-torrent-setup/master/Caddyfile -o /etc/caddy/Caddyfile
 
@@ -215,26 +143,56 @@ Edit */etc/caddy/Caddyfile* and change the 4 instances of this to your actual do
 And change this to your actual email address.
 >youremailaddress@gmail.com
 
-And change the two instances of unix//var/run/php-fpm/php-fpm.sock to
->unix//run/php/php7.4-fpm.sock
+And change the 3 instances of unix//var/run/php-fpm/php-fpm.sock to
+>unix//run/php/php8.1-fpm.sock
+
+Run:
+```
+sudo systemctl edit caddy.service
 
 ```
-sudo curl https://raw.githubusercontent.com/xombiemp/ultimate-torrent-setup/master/caddy.service -o /etc/systemd/system/caddy.service
 
-sudo service php7.4-fpm restart
+Paste this into the file and save it:
+```
+[Service]
+Group=media
+ReadWritePaths=/etc/caddy/auth/local
+
+```
+
+Run:
+```
+cd ~
+
+sudo curl https://raw.githubusercontent.com/xombiemp/ultimate-torrent-setup/master/update-caddy -o /usr/local/bin/update-caddy
+
+sudo chmod +x /usr/local/bin/update-caddy
+
+```
+
+Edit */usr/local/bin/update-caddy* and change this line mv caddy /usr/bin
+>mv caddy /usr/bin/caddy.custom
+
+Run:
+```
+sudo systemctl restart php8.1-fpm.service
+
+sudo dpkg-divert --divert /usr/bin/caddy.default --rename /usr/bin/caddy
 
 sudo update-caddy
 
-sudo systemctl enable --now caddy.service
+sudo update-alternatives --install /usr/bin/caddy caddy /usr/bin/caddy.default 10
 
-journalctl -xe
+sudo update-alternatives --install /usr/bin/caddy caddy /usr/bin/caddy.custom 50
+
+journalctl -u caddy.service | grep webadmin
 
 ```
-Look for the line that looks like this:
+This will return the line that looks like this:
 ```
-{"level":"info","ts":1604297921.2970347,"logger":"http.handlers.auth_portal","msg":"created default superadmin user for the database","user_name":"webadmin","user_secret":"08f70914-4e9b-42be-8eb2-3aaa7fb62caf"}
+{"level":"info","ts":1657896017.8892446,"logger":"security","msg":"created default admin user for the database","username":"webadmin","email":"webadmi@localdomain.local","secret":"607a7d42-c736-4b7b-a89b-e712ca15316d","roles":["authp/admin"]}
 ```
-The "user_name" and "user_secret" are the credentials you will use to login initially.  
+The "username" and "secret" are the credentials you will use to login initially.  
 Browse to https://yourdomain.com/auth/settings/password and login with those credentials. Type in the current default password and then set a new password for your user. (We'll change the username later.)
 ```
 sudo systemctl stop caddy.service
@@ -244,7 +202,7 @@ sudo systemctl stop caddy.service
 Edit */etc/caddy/auth/local/users.json* and change
 
 >"username" to the username you want to login with  
->"address" to you email address  
+>"address" to your email address  
 >"domain" to the domain of your email address.
 
 ```
@@ -257,9 +215,9 @@ From now on, you will login with the username you set in the users.json file and
 #### Configure rTorrent
 Create rtorrent user and directories
 ```
-sudo adduser --system --home=/var/lib/rtorrent --group rtorrent
+sudo useradd -r -m -d /var/lib/rtorrent -U -G media -s /sbin/nologin rtorrent
 
-sudo adduser rtorrent media
+sudo chmod 755 /var/lib/rtorrent
 
 sudo mkdir -p /var/lib/rtorrent/session
 
@@ -332,22 +290,6 @@ Edit */var/www/rutorrent/plugins/autotools/conf.php*
 The $autowatch_interval variable is how often in seconds it looks in the watch folders for new torrent files. I changed mine to:
 >$autowatch_interval = 60;
 
-Edit */var/www/rutorrent/plugins/filemanager/conf.php*  
-Set the mkdperm to:
->$fm['mkdperm'] = 775;
-```
-sudo chmod +x /var/www/rutorrent/plugins/filemanager/scripts/*
-
-```
-
-Edit */var/www/rutorrent/plugins/fileshare/conf.php*  
-Set the $downloadpath variable to match the domain you will use to access your site:
->$downloadpath = 'https://yourdomain.com/public/share.php';
-```
-sudo ln -s /var/www/rutorrent/plugins/fileshare/share.php /var/www/public/
-
-```
-
 Edit */var/www/rutorrent/plugins/unpack/conf.php*  
 Set the following variable values:
 >$deleteAutoArchives = true;  
@@ -361,7 +303,7 @@ sudo find /var/www/rutorrent/share/* -type d -exec chmod 775 {} \;
 
 sudo find /var/www/rutorrent/share/* -type f -exec chmod 664 {} \;
 
-sudo service rtorrent restart
+sudo systemctl restart rtorrent.service
 
 ```
 
@@ -369,100 +311,72 @@ sudo service rtorrent restart
 
 #### Install Sonarr, Bootscripts and Configure
 ```
-sudo adduser --system --home=/var/lib/sonarr --group sonarr
+sudo apt-key adv --keyserver hkp://keyserver.ubuntu.com:80 --recv-keys 2009837CBFFD68F45BC180471F4F90DE2A9B4BF8
 
-sudo adduser sonarr media
-
-cd ~
-
-sudo apt-key adv --keyserver keyserver.ubuntu.com --recv-keys 0xA236C58F409091A18ACA53CBEBFF6B99D9B78493
-
-sudo echo "deb http://apt.sonarr.tv/ master main" | sudo tee /etc/apt/sources.list.d/sonarr.list
+echo "deb https://apt.sonarr.tv/ubuntu focal main" | sudo tee /etc/apt/sources.list.d/sonarr.list
 
 sudo apt update
 
-sudo apt install -y nzbdrone
-
-sudo chown -R sonarr:media /opt/NzbDrone
-
-sudo curl https://raw.githubusercontent.com/xombiemp/ultimate-torrent-setup/master/sonarr.service -o /etc/systemd/system/sonarr.service
-
-sudo systemctl enable --now sonarr.service
-
-sudo service sonarr stop
+sudo apt install -y sonarr
 
 ```
-Edit */var/lib/sonarr/.config/NzbDrone/config.xml* and change:
+
+Leave the user as sonarr and when it asks for group, change it to:
+>media
+
+```
+sudo systemctl stop sonarr.service
+
+```
+Edit */var/lib/sonarr/config.xml* and change:
 
 >&lt;UrlBase&gt;/sonarr&lt;/UrlBase&gt;
 ```
-sudo service sonarr start
+sudo systemctl start sonarr.service
 
 ```
 
 ### Radarr
 
-#### Install Radarr, Bootscripts and Configure
-```
-sudo adduser --system --home=/var/lib/radarr --group radarr
-
-sudo adduser radarr media
-
-cd /opt
-
-sudo curl -L -O $( curl -s https://api.github.com/repos/Radarr/Radarr/releases | grep linux.tar.gz | grep browser_download_url | head -1 | cut -d \" -f 4 )
-
-sudo tar -xvzf Radarr.*.linux.tar.gz
-
-sudo rm Radarr.*.linux.tar.gz
-
-sudo chown -R radarr:media /opt/Radarr
-
-sudo curl https://raw.githubusercontent.com/xombiemp/ultimate-torrent-setup/master/radarr.service -o /etc/systemd/system/radarr.service
-
-sudo systemctl enable --now radarr.service
-
-sudo service radarr stop
+#### Install Radarr and Configure
+Follow the instructions here to create the ArrInstall.sh file https://wiki.servarr.com/install-script
 
 ```
-Edit */var/lib/radarr/.config/Radarr/config.xml* and change:
+sudo bash ArrInstall.sh
+
+```
+
+Follow the prompts to install Radarr with the default user and group.
+```
+sudo systemctl stop radarr.service
+
+```
+Edit */var/lib/radarr/config.xml* and change:
 
 >&lt;UrlBase&gt;/radarr&lt;/UrlBase&gt;
 ```
-sudo service radarr start
+sudo systemctl start radarr.service
 
 ```
 
 ### Lidarr
 
-#### Install Lidarr, Bootscripts and Configure
+#### Install Lidarr and Configure
 ```
-sudo adduser --system --home=/var/lib/lidarr --group lidarr
-
-sudo adduser lidarr media
-
-cd /opt
-
-sudo curl -L -O $( curl -s https://api.github.com/repos/lidarr/Lidarr/releases | grep linux.tar.gz | grep browser_download_url | head -1 | cut -d \" -f 4 )
-
-sudo tar --no-same-permissions -xvzf Lidarr.*.linux.tar.gz
-
-sudo rm Lidarr.*.linux.tar.gz
-
-sudo chown -R lidarr:media /opt/Lidarr
-
-sudo curl https://raw.githubusercontent.com/xombiemp/ultimate-torrent-setup/master/lidarr.service -o /etc/systemd/system/lidarr.service
-
-sudo systemctl enable --now lidarr.service
-
-sudo service lidarr stop
+sudo bash ArrInstall.sh
 
 ```
-Edit */var/lib/lidarr/.config/Lidarr/config.xml* and change:
+
+Follow the prompts to install Lidarr with the default user and group.
+```
+sudo systemctl stop lidarr.service
+
+```
+Edit */var/lib/lidarr/config.xml* and change:
 
 >&lt;UrlBase&gt;/lidarr&lt;/UrlBase&gt;
 ```
-sudo service lidarr start
+sudo systemctl start lidarr.service
 
 ```
 
@@ -595,7 +509,7 @@ Browse to your Music folder. In our example it would be /data/Media/Music/
 Click Ok.
 
 ## Conclusion
-Now that everything is configured you can add TV shows to Sonarr and movies to Radarr and watch the magic. You can update rTorrent, Sonarr, Radarr and Caddy using yay. You can keep ruTorrent up to date by running the update-rutorrent script again.
+Now that everything is configured you can add TV shows to Sonarr and movies to Radarr and watch the magic. You can update rTorrent, Sonarr using apt. You can update Radarr and Lidarr using the builtin update function. You can update Caddy using the update-caddy script. You can keep ruTorrent up to date by running the update-rutorrent script again.
 
 Enjoy 100% automated TV and movie downloading!
 
@@ -626,23 +540,33 @@ Sonarr, Radarr and Lidarr have a responsive design that is very functional on a 
 ```
 cd ~
 
-wget -qO - https://linux-packages.getsync.com/resilio-sync/key.asc | sudo apt-key add -
+echo "deb http://linux-packages.resilio.com/resilio-sync/deb resilio-sync non-free" | sudo tee /etc/apt/sources.list.d/resilio-sync.list
 
-sudo echo "deb http://linux-packages.getsync.com/resilio-sync/deb resilio-sync non-free" | sudo tee /etc/apt/sources.list.d/resilio-sync.list
+curl -L https://linux-packages.resilio.com/resilio-sync/key.asc | sudo apt-key add
 
 sudo apt update
 
 sudo apt install -y resilio-sync
 
-sudo adduser rslsync media
+sudo usermod -aG media rslsync
 
-sudo mkdir /etc/systemd/system/resilio-sync.service.d
+sudo systemctl edit resilio-sync.service
 
-sudo echo -e "[Service]\nGroup=media" | sudo tee /etc/systemd/system/resilio-sync.service.d/override.conf
+```
 
-sudo systemctl enable resilio-sync.service
+Paste this into the file and save it:
+```
+[Service]
+Group=media
 
-sudo service resilio-sync restart
+```
+
+Edit */etc/resilio-sync/config.json* and delete the following line
+>"force_https": true,
+
+Run:
+```
+sudo systemctl restart resilio-sync.service
 
 ```
 
@@ -668,28 +592,11 @@ Just browse to the correct watch folder, based on the category of torrent, and t
 ### Plex Media Server
 In order to view all your media you will want to use a media server. My media server of choice is Plex and we can run Plex Media Server right on our Ubuntu box that contains all our media. There is a script by <a href="https://github.com/mrworf" target="_blank">mrworf</a> that will download and install the latest version of Plex. We will set up that script and use it to install Plex Media Server.
 ```
-cd /opt/
+bash -c "$(wget -qO - https://raw.githubusercontent.com/mrworf/plexupdate/master/extras/installer.sh)"
 
-sudo git clone https://github.com/mrworf/plexupdate.git
+sudo usermod -aG media plex
 
-sudo curl https://raw.githubusercontent.com/xombiemp/ultimate-torrent-setup/master/update-plexmediaserver -o /usr/local/bin/update-plexmediaserver
-
-sudo chmod +x /usr/local/bin/update-plexmediaserver
-
-sudo mkdir /etc/systemd/system/plexmediaserver.service.d
-
-sudo echo -e "[Service]\nGroup=media\nUMask=0002" | sudo tee /etc/systemd/system/plexmediaserver.service.d/override.conf
-
-```
-If you don't have a Plex Pass, then edit */usr/local/bin/update-plexmediaserver* and add a -p argument to the command so that it will download the public version. I would suggest purchasing a <a href="https://www.plex.tv/features/plex-pass/" target="_blank">Plex Pass</a>.  
-
-Now you can run the following to install Plex Media Server. Run it again in the future to update to the latest version.
-```
-sudo update-plexmediaserver
-
-sudo adduser plex media
-
-sudo service plexmediaserver restart
+sudo systemctl restart plexmediaserver.service
 
 ```
 
@@ -736,7 +643,7 @@ Now that Plex Media Server is running you can access your media using one of the
 ### Tautulli
 Tautulli is a 3rd party application that you can run alongside your Plex Media Server to monitor activity and track various statistics. Most importantly, these statistics include what has been watched, who watched it, when and where they watched it, and how it was watched. You can also use it for notifications for recently added items to Plex libraries and start of playback, etc.
 ```
-sudo adduser --system --home=/var/lib/tautulli --group tautulli
+sudo useradd -r -m -d /var/lib/tautulli -U -G media -s /sbin/nologin tautulli
 
 cd /opt/
 
@@ -744,17 +651,23 @@ sudo git clone https://github.com/Tautulli/Tautulli.git
 
 sudo chown tautulli:tautulli -R /opt/Tautulli
 
-sudo curl https://raw.githubusercontent.com/xombiemp/ultimate-torrent-setup/master/tautulli.service -o /etc/systemd/system/tautulli.service
+sudo cp /opt/Tautulli/init-scripts/init.systemd /etc/systemd/system/tautulli.service
 
+```
+Edit */etc/systemd/system/tautulli.service* and change:
+>--config /var/lib/tautulli/config.ini
+>--datadir /var/lib/tautulli
+
+```
 sudo systemctl enable --now tautulli.service
 
-sudo service tautulli stop
+sudo systemctl stop tautulli.service
 
 ```
 Edit */var/lib/tautulli/config.ini* and change:
 >http_root = /tautulli
 ```
-sudo service tautulli start
+sudo systemctl start tautulli.service
 
 ```
 
@@ -797,14 +710,14 @@ Now we'll install the dynamic DNS client on the Ubuntu machine. Just accept all 
 ```
 sudo apt install -y ddclient
 
-sudo curl https://raw.github.com/xombiemp/ultimate-torrent-setup/master/ddclient.conf -o /etc/ddclient.conf
+sudo curl https://raw.githubusercontent.com/xombiemp/ultimate-torrent-setup/master/ddclient.conf -o /etc/ddclient.conf
 
 ```
 
 Edit */etc/ddclient.conf*  
 Change the login and password fields to be your domain name and your Dynamic DNS Password that we got earlier. For more information on this config file, check out this <a href="https://www.namecheap.com/support/knowledgebase/article.aspx/583/11/how-do-i-configure-ddclient" target="_blank">Knowlagebase Article</a>.  
 ```
-sudo service ddclient restart
+sudo systemctl restart ddclient
 
 ```
 
