@@ -185,7 +185,7 @@ sudo systemctl stop caddy.service
 Edit */etc/caddy/auth/local/users.json* and change
 
 >"username" to the username you want to login with  
->"address" to you email address  
+>"address" to your email address  
 >"domain" to the domain of your email address.
 
 ```
@@ -312,7 +312,7 @@ sudo systemctl start sonarr.service
 
 ### Radarr
 
-#### Install Radarr Configure
+#### Install Radarr and Configure
 ```
 yay -S --noconfirm radarr
 
@@ -332,7 +332,7 @@ sudo systemctl start radarr.service
 
 ### Lidarr
 
-#### Install Lidarr Configure
+#### Install Lidarr and Configure
 ```
 yay -S --noconfirm lidarr
 
