@@ -3,7 +3,7 @@
 ## Introduction
 
 ### Distro choice
-This guide is for Ubuntu, which is the distro I used to run personally. I have now switched to Archlinux and prefer it for this set up. Use this guide for Archlinux: [[Archlinux Guide|Archlinux.md]]
+This guide is for Ubuntu, which is the distro I used to run personally. I have now switched to Archlinux and prefer it for this set up. Use this guide for Archlinux: [[Archlinux Guide|Archlinux]]
 
 ### Assumptions
 This guide will help you setup the ultimate automatic torrent downloading solution. You will setup and configure, on Ubuntu server 22.04, rTorrent+ruTorrent, Sonarr, Radarr, Lidarr and Caddy as a reverse proxy for all these. This guide assumes that you would like to be able to access all these interfaces from anywhere on the Internet (using a login form secured with an SSL certificate) and that you have a domain name you will use. If you don't have a domain name yet see the section called Domain Name and Dynamic DNS at the end of this guide. Your domain name should alredy be set up and pointing to your external ip address which in turn should be forwarding to your Ubuntu box. The following ports need to be open in your firewall and forwarded to your Ubuntu box: 80 and 443 for access to the web interfaces, and 22 if you want ssh access remotely. The port that rTorrent is configured to use needs to be open, in this guide its 49155 by default.
