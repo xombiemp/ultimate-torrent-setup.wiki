@@ -176,13 +176,15 @@ sudo chmod +x /usr/local/bin/update-caddy
 Edit */usr/local/bin/update-caddy* and change this line mv caddy /usr/bin
 >mv caddy /usr/bin/caddy.custom
 
-Run (Ignore the error about caddy.service not being able to start on the 'sudo update-caddy' command. This is expected.):
+Run:
 ```
 sudo systemctl restart php8.1-fpm.service
 
 sudo dpkg-divert --divert /usr/bin/caddy.default --rename /usr/bin/caddy
 
-sudo update-caddy
+sudo xcaddy build --with github.com/abiosoft/caddy-exec --with github.com/greenpau/caddy-security
+
+sudo mv caddy /usr/bin/caddy.custom
 
 sudo update-alternatives --install /usr/bin/caddy caddy /usr/bin/caddy.default 10
 
