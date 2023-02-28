@@ -7,7 +7,7 @@ This guide accomplishes the same thing as the other guide but instead of Ubuntu 
 I use Archlinux now personally and highly recommend it.
 
 ### Assumptions
-This guide will help you setup the ultimate automatic torrent downloading solution. You will setup and configure, on Archlinux, rTorrent+ruTorrent, Sonarr, Radarr, Lidarr and Caddy as a reverse proxy for all these. This guide assumes that you would like to be able to access all these interfaces from anywhere on the Internet (using a login form secured with an SSL certificate) and that you have a domain name you will use. If you don't have a domain name yet see the section called Domain Name and Dynamic DNS at the end of this guide. Your domain name should alredy be set up and pointing to your external ip address which in turn should be forwarding to your Archlinux box. The following ports need to be open in your firewall and forwarded to your Archlinux box: 80 and 443 for access to the web interfaces, and 22 if you want ssh access remotely. The port that rTorrent is configured to use needs to be open, in this guide its 49155 by default.
+This guide will help you setup the ultimate automatic torrent downloading solution. You will setup and configure, on Archlinux, rTorrent+ruTorrent, Sonarr, Radarr, Lidarr and Caddy as a reverse proxy for all these. This guide assumes that you would like to be able to access all these interfaces from anywhere on the Internet (using a login form secured with an SSL certificate) and that you have a domain name you will use. If you don't have a domain name yet see the section called Domain Name and Dynamic DNS at the end of this guide. Your domain name should alredy be set up and pointing to your external ip address which in turn should be forwarding to your Archlinux box. The following ports need to be open in your firewall and forwarded to your Archlinux box: 80 and 443 for access to the web interfaces. The port that rTorrent is configured to use needs to be open, in this guide its 49155 by default.
 
 ### How it Works
 We will configure Sonarr, Radarr and Lidarr to use the rTorrent xmlrpc interface so they can add torrents directly. When the downloads finish, they will create a hard link to a final TV directory, AND we can continue to seed with the original file in the download directory with no problems. Even when we delete the file in the download directory, it won't affect the other hard link in the place where Sonarr placed it.  
@@ -53,7 +53,7 @@ sudo rm -r yay
 
 yay --editor vim --save
 
-yay -S --noconfirm zip unzip rar mediainfo ffmpeg php-fpm php-geoip rtorrent caddy xcaddy
+yay -S --noconfirm zip unzip rar mediainfo ffmpeg php-fpm php-geoip rtorrent caddy xcaddy-bin
 
 ```
 
