@@ -39,7 +39,7 @@ sudo usermod -aG media $USER
 ### rTorrent & ruTorrent
 Install yay package manager and Prereqs
 ```
-sudo pacman -S --noconfirm git
+sudo pacman -S --noconfirm git base-devel
 
 git clone https://aur.archlinux.org/yay.git
 
@@ -53,7 +53,7 @@ sudo rm -r yay
 
 yay --editor vim --save
 
-yay -S --noconfirm zip unzip rar mediainfo ffmpeg php-fpm php-geoip rtorrent caddy xcaddy-bin
+yay -S --noconfirm vim zip unzip rar mediainfo ffmpeg php-fpm php-geoip rtorrent caddy xcaddy-bin
 
 ```
 
@@ -168,32 +168,27 @@ sudo update-caddy
 
 sudo systemctl enable --now caddy.service
 
-journalctl -u caddy.service | grep webadmin
-
-```
-This will return the line that looks like this:
-```
-{"level":"info","ts":1657896017.8892446,"logger":"security","msg":"created default admin user for the database","username":"webadmin","email":"webadmi@localdomain.local","secret":"607a7d42-c736-4b7b-a89b-e712ca15316d","roles":["authp/admin"]}
-```
-The "username" and "secret" are the credentials you will use to login initially.  
-Browse to https://yourdomain.com/auth/settings/password and login with those credentials. Type in the current default password and then set a new password for your user. (We'll change the username later.)
-```
 sudo systemctl stop caddy.service
 
+caddy hash-password -p Pass1234
+
 ```
+Copy the password hash that is in the output.
 
 Edit */etc/caddy/auth/local/users.json* and change
 
 >"username" to the username you want to login with  
 >"address" to your email address  
->"domain" to the domain of your email address.
+>"domain" to the domain of your email address  
+>"hash" to the password hash you copied previously
 
 ```
 sudo systemctl start caddy.service
 
 ```
+Browse to https://yourdomain.com/auth/profile/ and login with the username you set in the users.json file and Pass1234. Click the Change Password button. Type the previous password of Pass1234 and then choose a new password.
 
-From now on, you will login with the username you set in the users.json file and the password you set earlier.
+From now on, you will login with the username you set in the users.json file and the password you just set.
 
 #### Configure rTorrent
 Create rtorrent user and directories
