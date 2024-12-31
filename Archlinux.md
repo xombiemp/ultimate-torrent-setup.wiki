@@ -186,7 +186,7 @@ Edit */etc/caddy/auth/local/users.json* and change
 sudo systemctl start caddy.service
 
 ```
-Browse to https://yourdomain.com/auth/profile/ and login with the username you set in the users.json file and Pass1234. Click the Change Password button. Type the previous password of Pass1234 and then choose a new password.
+Browse to https://yourdomain.com/auth/portal and login with the username you set in the users.json file and Pass1234. Click User Dashboard and then click the Change Password button. Type the previous password of Pass1234 and then choose a new password.
 
 From now on, you will login with the username you set in the users.json file and the password you just set.
 
