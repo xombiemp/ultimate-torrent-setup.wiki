@@ -300,6 +300,7 @@ sudo systemctl stop sonarr.service
 ```
 Edit */var/lib/sonarr/config.xml* and change:
 >&lt;UrlBase&gt;/sonarr&lt;/UrlBase&gt;
+>&lt;AuthenticationMethod&gt;External&lt;/AuthenticationMethod&gt;
 ```
 sudo systemctl start sonarr.service
 
@@ -320,6 +321,7 @@ sudo systemctl stop radarr.service
 ```
 Edit */var/lib/radarr/config.xml* and change:
 >&lt;UrlBase&gt;/radarr&lt;/UrlBase&gt;
+>&lt;AuthenticationMethod&gt;External&lt;/AuthenticationMethod&gt;
 ```
 sudo systemctl start radarr.service
 
@@ -340,6 +342,7 @@ sudo systemctl stop lidarr.service
 ```
 Edit */var/lib/lidarr/config.xml* and change:
 >&lt;UrlBase&gt;/lidarr&lt;/UrlBase&gt;
+>&lt;AuthenticationMethod&gt;External&lt;/AuthenticationMethod&gt;
 ```
 sudo systemctl start lidarr.service
 
@@ -389,7 +392,7 @@ Click the Save button.
 
 Click on the Indexers tab.  
 [[images/sonarr/Indexers.png]]  
-Click the plus button to add your desired providers. Configure the provider with the info it asks for, which you will usually find in your respective rss feed url for the tracker. If your tracker does not support search, I would suggest checking out <a href="https://github.com/Jackett/Jackett" target="_blank">Jackett</a>. It is a separate webapp that adds search capabilities to many trackers. I haven't used it personally, but I've heard it works well.
+Click the plus button to add your desired providers. Configure the provider with the info it asks for, which you will usually find in your respective rss feed url for the tracker. If your tracker does not support search, I would suggest checking out <a href="https://github.com/Prowlarr/Prowlarr" target="_blank">Prowlarr</a>. It is a separate webapp that adds search capabilities to many trackers. I haven't used it personally, but I've heard it works well.
 
 Click on the Download Client tab.  
 [[images/sonarr/DownloadClient.png]]  
@@ -415,7 +418,7 @@ Click the Save button.
 
 Click on the Indexers tab.  
 [[images/radarr/Indexers.png]]  
-Click the plus button to add your desired providers. Configure the provider with the info it asks for, which you will usually find in your respective rss feed url for the tracker. (Required Flags is optional. My setting makes it so it will only download approved torrents from PTP.) If your tracker does not support search, I would suggest checking out <a href="https://github.com/Jackett/Jackett" target="_blank">Jackett</a>. It is a separate webapp that adds search capabilities to many trackers. I haven't used it personally, but I've heard it works well.
+Click the plus button to add your desired providers. Configure the provider with the info it asks for, which you will usually find in your respective rss feed url for the tracker. (Required Flags is optional. My setting makes it so it will only download approved torrents from PTP.) If your tracker does not support search, I would suggest checking out <a href="https://github.com/Prowlarr/Prowlarr" target="_blank">Prowlarr</a>. It is a separate webapp that adds search capabilities to many trackers. I haven't used it personally, but I've heard it works well.
 
 Click on the Download Client tab.  
 [[images/radarr/DownloadClient.png]]  
@@ -458,7 +461,7 @@ Click the Save Changes button.
 
 Click on the Indexers tab.  
 [[images/lidarr/Indexer.png]]  
-Click the plus button to add your desired providers. Configure the provider with the info it asks for, which you will usually find in your respective rss feed url for the tracker. If your tracker does not support search, I would suggest checking out <a href="https://github.com/Jackett/Jackett" target="_blank">Jackett</a>. It is a separate webapp that adds search capabilities to many trackers. I haven't used it personally, but I've heard it works well.
+Click the plus button to add your desired providers. Configure the provider with the info it asks for, which you will usually find in your respective rss feed url for the tracker. If your tracker does not support search, I would suggest checking out <a href="https://github.com/Prowlarr/Prowlarr" target="_blank">Prowlarr</a>. It is a separate webapp that adds search capabilities to many trackers. I haven't used it personally, but I've heard it works well.
 
 Click on the Download Clients tab.  
 [[images/lidarr/DownloadClient.png]]  
