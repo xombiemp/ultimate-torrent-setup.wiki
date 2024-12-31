@@ -289,7 +289,7 @@ sudo systemctl restart rtorrent.service
 
 #### Install Sonarr and Configure
 ```
-yay -S --noconfirm sonarr
+yay -S --noconfirm sonarr-bin
 
 sudo usermod -aG media sonarr
 
@@ -309,7 +309,7 @@ sudo systemctl start sonarr.service
 
 #### Install Radarr and Configure
 ```
-yay -S --noconfirm radarr
+yay -S --noconfirm radarr-bin
 
 sudo usermod -aG media radarr
 
@@ -329,7 +329,7 @@ sudo systemctl start radarr.service
 
 #### Install Lidarr and Configure
 ```
-yay -S --noconfirm lidarr
+yay -S --noconfirm lidarr-bin
 
 sudo usermod -aG media lidarr
 
